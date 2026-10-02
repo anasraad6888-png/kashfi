@@ -1369,12 +1369,12 @@ tfoot td { padding: 12px 10px; background: var(--primary-light); font-weight: 80
    <td> فقط (يتجاهل min-height). للعنوان الأطول من سطرين نرفع height ديناميكياً من
    fillHotelVoucher حتى تتمدد الخلية مع عدد الأسطر — والـ overflow ظاهر فلا قصّ */
 .htl-t1v { margin-top: 0.25pt; } .htl-t1v td { height: 42.5pt; overflow: visible; }
-/* ───── الصف 2: القائد والحجز — 263.875 / 139 / 133.5pt بعرض جدول 539.375pt ─────
-   إزاحة معتدلة: انزاح عمودا Booking ID وReservation Date يميناً 0.375pt
-   (~0.5px CSS، ~1px بمقياس الPDF 2x) — خفّضنا من إصدار 265pt المفرط
-   بمقدار 3px@2x (1.125pt). الحافة اليمنى تبقى داخل هامش الورقة. */
-.htl-t2 { width: 539.375pt; }
-.htl-t2 .c1 { width: 263.875pt; }
+/* ───── الصف 2: القائد والحجز — 263.5 / 139 / 133.5pt بعرض جدول 539pt ─────
+   إزاحة صفر: المجموع = 263.5+1.5+139+1.5+133.5 = 539pt = عرض جدول الصف 1،
+   فيُطابق حدّ Booking ID الأيمن حدّ عمود الفندق، ويتموضع عمود Reservation
+   Date تحت عمود الهاتف تماماً (يساراً ويميناً). */
+.htl-t2 { width: 539pt; }
+.htl-t2 .c1 { width: 263.5pt; }
 .htl-t2 .c2 { width: 139pt; }
 .htl-t2 .c3 { width: 133.5pt; }
 .htl-t2h { margin-top: 1.5pt; } .htl-t2h td { height: 29pt; }
