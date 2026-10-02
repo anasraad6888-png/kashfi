@@ -929,11 +929,14 @@ document.addEventListener("DOMContentLoaded", () => {
         if (cal.ret && cal.ret <= iso) { cal.ret = ""; setDateField("hotelOut", ""); }
         closeCalendar();
         autoHotelOut();
+        toast(`🌙 ${hotelNightsVal} ${hotelNightsVal === 1 ? "ليلة" : "ليالي"} — تاريخ المغادرة تلقائياً: ${formatArabicDate(getDateField("hotelOut"))}`);
       } else {
         if (cal.dep && iso <= cal.dep) { toast("⚠️ تاريخ المغادرة يجب أن يكون بعد تاريخ الوصول"); return; }
         setDateField("hotelOut", iso);
         cal.ret = iso;
         closeCalendar();
+        updateHotelNights();
+        toast(`🌙 ${Math.max(1, isoDayDiff(cal.dep, iso))} ${Math.max(1, isoDayDiff(cal.dep, iso)) === 1 ? "ليلة" : "ليالي"} — تاريخ المغادرة: ${formatArabicDate(iso)}`);
       }
       return;
     }
@@ -1523,11 +1526,10 @@ function genTicket() {
   if (!tkt) return;
   const form = readFlightForm();
   const f = lastFlight;
-  /* خاتم الوكالة في التذييل: الملكية الأردنية (R / RJ BGW-BAGHD) — وباقي الخطوط (Q / QR-BAGHDAD) */
+  /* خاتم الوكالة في التذييل: الملكية الأردنية (R) — وباقي الخطوط (Q) */
   const rjFooter = !!(f && String(f.code || "").toUpperCase() === "RJ");
-  const abEl = $("tk-ab"), phEl = $("tk-ph");
-  if (abEl) abEl.textContent = "BILAD AL SAFARI TRAVEL " + (rjFooter ? "R" : "Q");
-  if (phEl) phEl.textContent = "07700006631-BILAD AL SAFARI TRAVEL " + (rjFooter ? "RJ BGW-BAGHD" : "QR-BAGHDAD");
+  const abEl = $("tk-ab");
+  if (abEl) abEl.textContent = "Via Travel & Tourism " + (rjFooter ? "R" : "Q");
   /* سنة حقوق النشر تعكس السنة الحالية تلقائياً */
   const crEl = $("tk-cr");
   if (crEl) crEl.textContent = "©" + new Date().getFullYear() + " Travelport.";
@@ -2759,13 +2761,99 @@ function attachHotelCitySuggest(input, list) {
   document.addEventListener("click", (e) => { if (!list.contains(e.target) && e.target !== input) close(); });
 }
 
+/* اقتراح اسم الفندق — من قاعدة الفنادق المحلية المدمجة (بحث فوري أثناء الكتابة) */
+function attachHotelNameSuggest(input, list) {
+  let active = -1, items = [];
+  const close = () => { list.hidden = true; list.innerHTML = ""; active = -1; items = []; };
+  const render = () => {
+    list.innerHTML = items.map((h, i) => `
+      <div class="suggest-item ${i === active ? "active" : ""}" data-hotel="${i}">
+        <span class="si-code">🏨</span>
+        <span class="si-name">${hotEsc(h.n)} <small>· ${hotEsc(h.c)}, ${hotEsc(h.cc)}</small></span>
+      </div>`).join("");
+    list.querySelectorAll(".suggest-item").forEach((el, i) =>
+      el.addEventListener("mousedown", (e) => { e.preventDefault(); pick(i); }));
+  };
+  const pick = (i) => {
+    const h = items[i]; if (!h) return;
+    input.value = h.n;
+    input.dataset.last = h.n;
+    close();
+  };
+  input.addEventListener("input", () => {
+    const q = input.value.trim().toLowerCase();
+    if (input.dataset.last !== input.value) delete input.dataset.last;
+    if (!q) { close(); return; }
+    items = HOTEL_DB.filter((h) => (h.n || "").toLowerCase().includes(q)).slice(0, 8);
+    active = items.length ? 0 : -1;
+    if (items.length) render();
+    list.hidden = false;
+  });
+  input.addEventListener("keydown", (e) => {
+    if (list.hidden) return;
+    if (e.key === "ArrowDown") { e.preventDefault(); active = (active + 1) % items.length; render(); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); active = (active - 1 + items.length) % items.length; render(); }
+    else if (e.key === "Enter") { e.preventDefault(); if (active >= 0) pick(active); }
+    else if (e.key === "Escape") { close(); }
+  });
+  document.addEventListener("click", (e) => { if (!list.contains(e.target) && e.target !== input) close(); });
+}
+
+let hotelNightsVal = 2; // الليالي المفضّلة للحجز الفندقي — المغادرة تُشتق منها تلقائياً
+
 function autoHotelOut() {
   const inIso = getDateField("hotelIn");
   if (!inIso) return;
-  const d = new Date(inIso);
-  d.setDate(d.getDate() + 2);
+  const d = new Date(inIso + "T12:00:00");
+  d.setDate(d.getDate() + Math.max(1, Math.min(30, hotelNightsVal)));
   setDateField("hotelOut", toYmd(d));
   cal.ret = getDateField("hotelOut");
+  updateHotelNights();
+}
+
+function stepHotelNights(delta) {
+  const inIso = getDateField("hotelIn");
+  if (!inIso) { toast("⚠️ اختر تاريخ الوصول أولاً"); openCalendar("hIn"); return; }
+  const outIso = getDateField("hotelOut");
+  if (outIso) {
+    const n = Math.round((new Date(outIso + "T12:00:00") - new Date(inIso + "T12:00:00")) / 86400000);
+    if (n >= 0) hotelNightsVal = n;
+  }
+  hotelNightsVal = Math.max(1, Math.min(30, hotelNightsVal + delta));
+  autoHotelOut();
+}
+
+/* عدد ليالي الفندق = الفرق بالأيام بين الوصول والمغادرة (مع مراقبة الحدود)
+   تماماً كمؤشر الليالي في تبويب حجز الطيران */
+function updateHotelNights() {
+  const inIso = getDateField("hotelIn");
+  const outIso = getDateField("hotelOut");
+  const line = $("hotelNightsLine");
+  const val = $("hotelNightsInput");
+  const unit = $("hotelNightsUnit");
+  const hint = $("hotelNightsHint");
+  const mn = $("hotelNightsMinus");
+  const pl = $("hotelNightsPlus");
+  if (!line || !val) return;
+  line.hidden = false;
+  const setVal = (n) => {
+    if (document.activeElement !== val) val.value = String(n); // لا نمحو ما يكتبه المستخدم أثناء الكتابة
+    if (unit) unit.textContent = n === 1 ? "ليلة" : "ليالٍ";
+    if (mn) mn.disabled = n <= 1;
+    if (pl) pl.disabled = n >= 30;
+  };
+  if (inIso && outIso) {
+    const n = Math.max(1, isoDayDiff(inIso, outIso));
+    hotelNightsVal = n;
+    setVal(n);
+    hint.textContent = `تاريخ المغادرة: ${formatArabicDate(outIso)}`;
+  } else if (inIso) {
+    setVal(Math.max(1, hotelNightsVal));
+    hint.textContent = "حدّد عدد الليالي لتُشتق المغادرة تلقائياً";
+  } else {
+    setVal(Math.max(1, hotelNightsVal));
+    hint.textContent = "اختر تاريخ الوصول أولاً";
+  }
 }
 
 let hotSel = null; // { h, ref, in, out, nights, rooms, guests, guestName }
@@ -2858,13 +2946,38 @@ async function geoCityHotels(cityAr, query, coords, countryHint) {
 
 document.addEventListener("DOMContentLoaded", () => {
   attachHotelCitySuggest($("hotelCity"), $("hotelCitySuggest"));
+  attachHotelNameSuggest($("hotelName"), $("hotelNameSuggest"));
   worldCityIndex().catch(() => {}); // تحميل مسبق لفهرس المدن (اقتراح فوري)
+
+  /* مؤشر عدد الليالي — محدد أنيق يتوسط تاريخي الوصول والمغادرة
+     (مطابق تماماً لمؤشر الليالي في تبويب حجز الطيران) */
+  $("hotelNightsMinus").addEventListener("click", () => stepHotelNights(-1));
+  $("hotelNightsPlus").addEventListener("click", () => stepHotelNights(1));
+  $("hotelNightsInput").addEventListener("input", (e) => {
+    const cleaned = e.target.value.replace(/\D/g, "");
+    e.target.value = cleaned;
+    let n = parseInt(cleaned || Math.max(1, hotelNightsVal), 10);
+    if (n < 1) n = 1;
+    if (n > 30) n = 30;
+    hotelNightsVal = n;
+    autoHotelOut();
+  });
+  $("hotelNightsInput").addEventListener("keydown", (e) => {
+    if (e.key === "Enter") { e.preventDefault(); $("hotelNightsInput").blur(); }
+  });
+  $("hotelNightsInput").addEventListener("blur", () => {
+    const v = parseInt($("hotelNightsInput").value.replace(/\D/g, "") || String(Math.max(1, hotelNightsVal)), 10);
+    hotelNightsVal = Math.max(1, Math.min(30, v));
+    autoHotelOut();
+  });
+  updateHotelNights();
 
   $("searchHotelsBtn").addEventListener("click", async () => {
     const btn = $("searchHotelsBtn");
     if (btn.classList.contains("busy")) return;
     const q = ($("hotelCity").value || "").trim();
     if (!q) { toast("⚠️ اكتب مدينة الوجهة"); return; }
+    const nameQ = ($("hotelName").value || "").trim().toLowerCase();
     const inp = $("hotelCity");
     const city = hotelCityParse(q);
     /* تحديد الوجهة للترميز الجغرافي (وسط المدينة)، مع إحداثيات المطار كاحتياطي */
@@ -2913,6 +3026,17 @@ document.addEventListener("DOMContentLoaded", () => {
       } catch { list = []; }
       if (!list.length) list = city ? HOTEL_DB.filter((h) => h.ar === arName) : [];
     }
+    /* البحث باسم الفندق — يُصفّي القائمة الحية/المحلية، وإن لم يجد نرجع لقاعدة
+       الفنادق المحلية المدمجة (اسم مطابق داخل نفس الوجهة) */
+    if (nameQ) {
+      const m = (v) => String(v || "").toLowerCase().includes(nameQ);
+      let flt = list.filter((h) => m(h.n) || m(h.ad) || m(h.c));
+      if (!flt.length) {
+        flt = HOTEL_DB.filter((h) => m(h.n) && (h.ar === arName || h.c.toLowerCase() === q.toLowerCase()));
+        if (flt.length) source = "local";
+      }
+      list = flt;
+    }
     if (ldr) ldr.hidden = true;
     hotResults = list;
     if (srcEl) {
@@ -2922,6 +3046,15 @@ document.addEventListener("DOMContentLoaded", () => {
       srcEl.hidden = !list.length;
     }
     $("hotelsEmpty").hidden = list.length > 0;
+    if (!list.length) {
+      if (nameQ) {
+        $("hotelsEmptyTitle").textContent = "لا توجد فنادق بهذا الاسم في الوجهة";
+        $("hotelsEmptyMsg").textContent = `لم نعثر على فندق باسمه "${$("hotelName").value.trim()}" داخل "${arName || q}". جرّب تهجئة مختلفة، أو اترك حقل اسم الفندق فارغاً لعرض كل فنادق الوجهة.`;
+      } else {
+        $("hotelsEmptyTitle").textContent = "لا توجد فنادق لهذه الوجهة";
+        $("hotelsEmptyMsg").textContent = "لم تُرجع Geoapify فنادق في هذه المدينة بالذات. جرّب كتابة الاسم بالإنجليزية أو اختر اقتراحاً من القائمة — فأغلب الوجهات السياحية الكبرى (بانكوك، كوالالمبور، أنطاليا…) متوفرة عادةً.";
+      }
+    }
     $("hotelsList").innerHTML = list.map((h, i) => `
       <div class="hotel-card">
         <div class="hc-head">
@@ -2972,8 +3105,11 @@ document.addEventListener("DOMContentLoaded", () => {
     const name = ($("hotelGuest").value || "").trim();
     if (!name) { toast("⚠️ اكتب اسم النزيل الرئيسي"); return; }
     hotSel.guestName = name;
-    fillHotelVoucher();
+    /* مهم: إظهار القسم قبل التعبئة — fitCell/wrapLines يقيسان بعرض الخلايا
+       الفعلي (getBoundingClientRect) وإلا كان العرض 0 فيُتخطّيان ولا يُطبَّق
+       إصلاح الالتفاف على العنوان فيتكرر قصّ آخر كلمة في الـ PDF */
     $("hotel-voucher").hidden = false;
+    fillHotelVoucher();
     setTimeout(() => $("hotel-voucher").scrollIntoView({ behavior: "smooth", block: "start" }), 80);
   });
 
@@ -2982,7 +3118,7 @@ document.addEventListener("DOMContentLoaded", () => {
     hotSel.ref = tktCode(6);
     $("hs-ref").textContent = hotSel.ref;
     $("hv-ref").textContent = hotSel.ref;
-    $("hv-ref2").textContent = hotSel.ref;
+    $("hv-bid").textContent = hotSel.ref;
   });
 
   $("cancelHotelBtn").addEventListener("click", () => {
@@ -2992,46 +3128,154 @@ document.addEventListener("DOMContentLoaded", () => {
     $("hotelGuestBox").hidden = true;
   });
 
-  /* تعبئة ورقة إثبات الحجز (LTR · أسماء وحقول إنجليزية) */
+  /* تعبئة ورقة إثبات الحجز (LTR · تصميم بطاقات وكالة السفر المرجعية) */
+  const hotelRoomTypeName = (g) =>
+    g >= 4 ? "FAMILY ROOM" : g === 3 ? "STANDARD TRIPLE ROOM" : g === 2 ? "STANDARD DOUBLE ROOM" : "STANDARD SINGLE ROOM";
+  /* تصغير خط القيمة الطويلة تلقائياً كي تبقى ضمن عدد الأسطر المسموح داخل
+     خلية بارتفاع ثابت (لأن html2canvas يمدّد الصف حسب المحتوى ولا يقصّه
+     أفقياً الكلمة الأخيرة إذا التصقت بحافة الخلية مع overflow:hidden)
+     — نُثبّت عرض الكتابة على 96% من الخلية ونقيس ضمن 88% منه، فيبقى
+     هامش أمان دائماً في نهاية السطر الأخير فلا يُقصّ أي حرف
+     — تُستدعى بعد تعبئة القسيمة وقبل توليد الـ PDF */
+  function fitCell(id, maxLines) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.style.display = "block"; el.style.width = ""; el.style.fontSize = ""; el.style.lineHeight = "";
+    const avail = el.getBoundingClientRect().width || 0;
+    if (!avail) return;
+    el.style.width = Math.floor(avail * 0.96) + "px"; // عرض الناتج النهائي (مع هامش أمان)
+    let size = parseFloat(getComputedStyle(el).fontSize) || 14.67;
+    while (size > 6) {
+      const lh = size * 1.2;
+      el.style.width = Math.floor(avail * 0.88) + "px"; // قياس أضيق: يقيس html2canvas تقريباً هكذا
+      el.style.fontSize = size + "px";
+      el.style.lineHeight = "1.2";
+      const lines = Math.max(1, Math.ceil(el.offsetHeight / lh));
+      if (lines <= maxLines) break;
+      size -= 0.25;
+    }
+    el.style.width = Math.floor(avail * 0.96) + "px"; // عرض الناتج: أوسع من القياس بهامش أمان
+  }
+
+  /* لفّ النص يدوياً إلى أسطر كاملة الكلمات، وإخراج كل سطر كعنصر <div> مستقل
+     ضمن حد أمان 90% من عرض الخلية. السبب: html2canvas 1.4.1 يعيد لفّ النص
+     بمقاييس قياسٍ أضيق من المتصفح ثم يقصّ ذيل الكلمة عند حدود العنصر، فتختفي
+     آخر كلمة/حروف من كل سطر. بإخراج الأسطر مسبقاً كعناصر قصيرة منفصلة لا
+     يعيد html2canvas اللفّ، فيرسم كل سطر كاملاً بلا أي قصّ.
+     قياس الأسطر يتم عبر span كاشف حقيقي (محرك التخطيط نفسه) وليس canvas،
+     لأن قياس canvas غير موثوق مع خطوط غير معتمدة منخفضة المستوى */
+  function wrapLines(id, maxLines) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    const full = (el.textContent || "").replace(/\s+/g, " ").trim();
+    if (!full) return;
+    el.style.display = "block"; /* أولا: حتى يقيس getBoundingClientRect عرض الخلية وليس عرض النص السطري */
+    el.style.whiteSpace = "normal";
+    el.style.width = "";
+    el.style.fontSize = "";
+    el.style.lineHeight = "";
+    const avail = el.getBoundingClientRect().width || 0;
+    if (!avail) return;
+    const probe = document.createElement("span");
+    probe.style.position = "absolute";
+    probe.style.visibility = "hidden";
+    probe.style.whiteSpace = "nowrap";
+    document.body.appendChild(probe);
+    const gcs = getComputedStyle(el);
+    probe.style.fontFamily = gcs.fontFamily;
+    probe.style.fontWeight = gcs.fontWeight;
+    probe.style.fontStyle = gcs.fontStyle;
+    probe.style.fontSize = gcs.fontSize;
+    const measure = (t) => { probe.textContent = t; return probe.getBoundingClientRect().width; };
+    let size = parseFloat(gcs.fontSize) || 14.67;
+    const words = full.split(" ");
+      const maxW = avail * 0.9; /* حد أمان: لا سطر يتجاوز 90% من عرض الخلية */
+    const wrap = () => {
+      probe.style.fontSize = size + "px";
+      const out = []; let cur = "";
+      for (const w of words) {
+        const t = cur === "" ? w : cur + " " + w;
+        if (measure(t) <= maxW) cur = t;
+        else { if (cur) out.push(cur); cur = w; }
+      }
+      if (cur) out.push(cur);
+      return out;
+    };
+    let lines;
+    while (size > 6) {
+      lines = wrap();
+          if (lines.length <= maxLines) break;
+          size -= 0.25;
+    }
+    probe.remove();
+    el.style.fontSize = size + "px";
+    el.style.lineHeight = Math.round(size * 1.35 * 10) / 10 + "px"; /* بكسل صريح: html2canvas يتجاهل المضاعف مع العربية */
+    el.textContent = "";
+    lines.forEach((t) => {
+      const ln = document.createElement("div");
+      ln.style.fontSize = size + "px";
+      ln.style.lineHeight = Math.round(size * 1.35 * 10) / 10 + "px";
+      ln.textContent = t;
+      el.appendChild(ln);
+    });
+    el.setAttribute("data-lines", String(lines.length));
+  }
+
   function fillHotelVoucher() {
     const s = hotSel, h = s.h;
+    const paxName = (s.guestName.includes(",") ? s.guestName : s.guestName.split(/\s+/).reverse().join(", ")).toUpperCase();
+    const d = new Date();
+    const ddmmyyyy = `${String(d.getDate()).padStart(2, "0")}-${String(d.getMonth() + 1).padStart(2, "0")}-${d.getFullYear()}`;
     $("hv-hotel").textContent = h.n;
-    $("hv-ref").textContent = s.ref;
-    $("hv-guest").textContent = (s.guestName.includes(",") ? s.guestName : s.guestName.split(/\s+/).reverse().join(", ")).toUpperCase();
-    $("hv-hotel2").textContent = h.n;
-    $("hv-city").textContent = `${h.c}, ${h.cc}`;
     $("hv-addr").textContent = h.ad;
-    const fmt = (iso) => { if (!iso) return "—"; const d = new Date(iso); return `${String(d.getDate()).padStart(2, "0")} ${TKT_MON[d.getMonth()]} ${d.getFullYear()}`; };
-    $("hv-in").textContent = fmt(s.checkIn);
-    $("hv-out").textContent = fmt(s.checkOut);
-    $("hv-nights").textContent = `${s.nights} night${s.nights === 1 ? "" : "s"}`;
-    $("hv-roomg").textContent = `${s.rooms} room${s.rooms === 1 ? "" : "s"} / ${s.guests} guest${s.guests === 1 ? "" : "s"}`;
-    $("hv-rate").textContent = hFmt(h.p);
-    $("hv-total").textContent = hFmt(h.p * s.nights * s.rooms);
     $("hv-phone").textContent = h.ph || "—";
-    $("hv-ref2").textContent = s.ref;
+    $("hv-guest").textContent = paxName;
+    $("hv-guest2").textContent = paxName;
+    $("hv-ref").textContent = s.ref;
+    $("hv-bid").textContent = s.ref;
+    $("hv-rdate").textContent = ddmmyyyy;
+    $("hv-in").textContent = s.checkIn || "—";
+    $("hv-out").textContent = s.checkOut || "—";
+    $("hv-nights").textContent = String(s.nights);
+    $("hv-rooms").textContent = String(s.rooms);
+    $("hv-rtype").textContent = hotelRoomTypeName(s.guests);
+    $("hv-meal").textContent = "No meals included";
+    $("hv-pax").textContent = String(s.guests);
+    /* اسم الفندق: حتى سطرين بحجم مناسب. العنوان: نلّفه يدوياً (wrapLines) حتى
+       4 أسطر بلا قصّ، ثم نمدّد ارتفاع خلية القيمة فعلياً إذا تجاوز المحتوى
+       ارتفاعها الحالي (المقارنة بوحدات CSS px متطابقة — وليس بوحدة الصفحة) */
+    fitCell("hv-hotel", 2);
+    wrapLines("hv-addr", 4);
+    const addrEl = $("hv-addr");
+    const tdAddr = addrEl.closest(".htl-t1v td");
+    if (tdAddr) {
+      const curH = parseFloat(getComputedStyle(tdAddr).height) || 56.7;
+      const needH = Math.ceil(addrEl.getBoundingClientRect().height) + 12; /* هوامش تنفّس */
+      if (needH > curH) tdAddr.style.height = needH + "px";
+    }
   }
 
   $("pdfHotelBtn").addEventListener("click", async () => {
     if (!hotSel) return;
     try {
       toast("⏳ جاري تجهيز إثبات الحجز PDF…");
-      await new Promise((r) => setTimeout(r, 120));
+      await new Promise((r) => setTimeout(r, 120)); /* فرصة لتطبيق العرض قبل الالتقاط */
+      /* تثبيت الدقة بين التوليدات: بانتظار اكتمال تحميل خطوط الويب (Cairo/Harir)
+         حتى لا يلتقط html2canvas بنسخة احتياطية بمقاييس مختلفة (سبب تذبذب ±3/+8) */
+      if (document.fonts && document.fonts.ready) { try { await document.fonts.ready; } catch (e) {} }
       const sheet = document.querySelector(".htl-sheet");
       const canvas = await html2canvas(sheet, { scale: 2, backgroundColor: "#ffffff", useCORS: true, logging: false });
       const { jsPDF } = window.jspdf;
       const pdf = new jsPDF("p", "mm", "a4");
       const imgData = canvas.toDataURL("image/jpeg", 0.95);
+      /* تُركَّب الصورة من حافة الصفحة (y=0) تماماً كالبطاقات المرجعية،
+         دون أي هوامش علوية/سفلية مضافة — الصفائح المتعددة تُقصّ مباشرة */
       const imgW = 210, imgH = (canvas.height * imgW) / canvas.width;
-      const pageH = 297, mTop = 15 * (210 / 595), mBot = 28.5 * (210 / 595);
-      const contentH = pageH - mTop - mBot;
+      const pageH = 297;
       let k = 0;
-      while (k * contentH < imgH - 1) {
+      while (k * pageH < imgH - 1) {
         if (k > 0) pdf.addPage();
-        pdf.addImage(imgData, "JPEG", 0, mTop - k * contentH, imgW, imgH);
-        pdf.setFillColor(255, 255, 255);
-        pdf.rect(0, 0, imgW, mTop, "F");
-        pdf.rect(0, pageH - mBot, imgW, mBot, "F");
+        pdf.addImage(imgData, "JPEG", 0, -k * pageH, imgW, imgH);
         k++;
       }
       const info = "/Title (Hotel Booking Confirmation)"
@@ -3055,4 +3299,21 @@ document.addEventListener("DOMContentLoaded", () => {
       toast("⚠️ تعذر إنشاء PDF — حاول مجدداً");
     }
   });
+
+  /* شارة الإصدار — دليل بصري أن النسخة المحدّثة (بإصلاح الالتفاف) قيد التشغيل:
+     لا تظهر "مفعّل" إلا إذا حُمّل هذا الملف فعلاً (وليس نسخة كاش قديمة) */
+  (() => {
+    const b = document.getElementById("voucherVerBadge");
+    if (b) b.textContent = "نسخة القالب v4 — إصلاح الالتفاف مفعّل ✓";
+    console.log("[kashfi] hotel voucher template v4 — wrapLines active");
+  })();
 });
+
+/* شارة الإصدار — دليل مرئي أن النسخة الجديدة تعمل فعلاً: إن رأيت "مفعّل ✓"
+   فالصفحة تعمل بآخر كود (إصلاح التفاف العنوان والتمدد)؛ إن اختفت العلامة
+   فالصفحة تحمل نسخة قديمة من script.js ويجب تحديثها (Cmd+Shift+R) */
+(() => {
+  const b = document.getElementById("voucherVerBadge");
+  if (b) b.textContent = "نسخة القالب v4 — إصلاح الالتفاف مفعّل ✓";
+  if (window.console) console.log("[kashfi] hotel voucher template v4 — wrapLines active");
+})();
