@@ -1325,14 +1325,14 @@ tfoot td { padding: 12px 10px; background: var(--primary-light); font-weight: 80
 .htl-resno { margin-top: 19pt; font-size: 11pt; color: #000; line-height: 17pt; }
 .htl-resno span { font-weight: 700; }
 /* 2) الشريط الأسود بعنوان HOTEL VOUCHER — عند 140pt · 539 × 28.5
-   تحريك يميناً 7px (مقياس 2x) = 2.625pt: margin-left يزيح الشريط ككتلة
-   كاملة مع تثبيت عرضه 539pt (فلا يتقلص، والحافة اليمنى تبقى داخل الهامش) */
+   إزاحة: بداية 7px يميناً ثم تصحيح −2px يساراً → صافي +5px (مقياس 2x)
+   = 1.875pt. margin-left يزيح الشريط ككتلة كاملة مع تثبيت عرضه 539pt */
 .htl-banner {
   background: #1e1f1e; color: #f5f5f5; text-align: center;
   font-size: 12.5pt; font-weight: 700; letter-spacing: 3pt;
   text-transform: uppercase;
   height: 28.5pt; line-height: 28.5pt;
-  width: 539pt; margin-left: 2.625pt;
+  width: 539pt; margin-left: 1.875pt;
   margin-top: 2pt;
 }
 /* ───── الجداول الأساسية ─────
@@ -1408,15 +1408,15 @@ tfoot td { padding: 12px 10px; background: var(--primary-light); font-weight: 80
 .htl-names { background: #e6e7e8; vertical-align: top; padding: 8pt 6pt; font-size: 11pt; font-weight: 700; color: #525252; line-height: 1.5; }
 .htl-map img { display: block; width: 100%; height: 100%; border: none; }
 /* ───── التذييل الأسود — عند 595pt · 539 × 28.5 · خط أحادي المسافة
-   تحريك يميناً 7px (مقياس 2x) = 2.625pt مثل الشريط العلوي — margin-left
-   يزيح الكتلة كاملة مع تثبيت عرضها 539pt */
+   إزاحة: بداية 7px يميناً ثم تصحيح −2px يساراً → صافي +5px (مقياس 2x)
+   = 1.875pt مثل الشريط العلوي — margin-left يزيح الكتلة كاملة */
 .htl-footer {
   background: #1e1f1e; color: #fff;
   font-family: "Liberation Mono", "Courier New", monospace;
   font-size: 9pt; letter-spacing: .2pt;
   height: 28.5pt; margin-top: 0;
   line-height: 28.5pt; padding: 0 16pt;
-  width: 539pt; margin-left: 2.625pt;
+  width: 539pt; margin-left: 1.875pt;
   box-sizing: border-box;
 }
 .htl-footer b { font-weight: 700; }
