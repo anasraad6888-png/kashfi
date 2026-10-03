@@ -1407,12 +1407,13 @@ tfoot td { padding: 12px 10px; background: var(--primary-light); font-weight: 80
 .htl-guestshead span.pax { display: inline-block; width: 40%; text-align: right; font-size: 12pt; font-weight: 700; }
 .htl-names { background: #e6e7e8; vertical-align: top; padding: 8pt 6pt; font-size: 11pt; font-weight: 700; color: #525252; line-height: 1.5; }
 .htl-map img { display: block; width: 100%; height: 100%; border: none; }
-/* ───── التذييل الأسود — عند 595pt · 539 × 28.5 · خط أحادي المسافة
+/* ───── التذييل الأسود — عند 595pt · 539 × 28.5
    إزاحة: بداية 7px يميناً ثم تصحيح −2px يساراً → صافي +5px (مقياس 2x)
-   = 1.875pt مثل الشريط العلوي — margin-left يزيح الكتلة كاملة */
+   = 1.875pt مثل الشريط العلوي — margin-left يزيح الكتلة كاملة
+   الخط: Liberation Sans (موحّد مع بقية البطاقة) */
 .htl-footer {
   background: #1e1f1e; color: #fff;
-  font-family: "Liberation Mono", "Courier New", monospace;
+  font-family: "Liberation Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
   font-size: 9pt; letter-spacing: .2pt;
   height: 28.5pt; margin-top: 0;
   line-height: 28.5pt; padding: 0 16pt;
