@@ -1380,13 +1380,13 @@ tfoot td { padding: 12px 10px; background: var(--primary-light); font-weight: 80
 .htl-t2h { margin-top: 1.5pt; } .htl-t2h td { height: 29pt; }
 .htl-t2v { margin-top: 0.5pt; } .htl-t2v td { height: 28.5pt; }
 /* ───── الصف 3: تفاصيل الإقامة — ستة أعمدة ─────
-   التعديل: عمودا Check-in وCheck-out أطول بـ1px لكل منهما (1+1=2px)
-   فيمتدّان ليملآ الفراغ بعد إزاحة الأعمدة الأربعة الأخيرة (Nights/Rooms/
-   Room Type/Meal Type) يميناً 2px. الوحدات: 1px = 0.375pt (مقياس 2x):
-     c1: 68.5+0.375 ، c2: 71+0.375 ، وبقية مواقع c3..c6 تنزاح 0.75pt
-     يميناً (2px@2x). */
-.htl-t3 .c1 { width: 68.875pt; }
-.htl-t3 .c2 { width: 71.375pt; }
+   التعديل (مرتان ×2px): عمودا Check-in وCheck-out أطول بـ1px لكل منهما
+   في كل مرة (1+1=2px)، فيمتدّان ليملآ الفراغ بعد إزاحة الأعمدة الأربعة
+   الأخيرة (Nights/Rooms/Room Type/Meal Type). الوحدات: 1px = 0.375pt
+   بمقياس 2x. القيمة الكلية الآن: c1 = 68.5 + 2×0.375 = 69.25pt ،
+   c2 = 71 + 2×0.375 = 71.75pt → إزاحة الأعمدة الأربعة = 4px@2x. */
+.htl-t3 .c1 { width: 69.25pt; }
+.htl-t3 .c2 { width: 71.75pt; }
 .htl-t3 .c3 { width: 60.5pt; }
 .htl-t3 .c4 { width: 57pt; }
 .htl-t3 .c5 { width: 139pt; }
