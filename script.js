@@ -3226,11 +3226,14 @@ document.addEventListener("DOMContentLoaded", () => {
     const paxName = (s.guestName.includes(",") ? s.guestName : s.guestName.split(/\s+/).reverse().join(", ")).toUpperCase();
     const d = new Date();
     const ddmmyyyy = `${String(d.getDate()).padStart(2, "0")}-${String(d.getMonth() + 1).padStart(2, "0")}-${d.getFullYear()}`;
-    $("hv-hotel").textContent = h.n;
+    $("hv-hotel").textContent = h.n.toUpperCase();
     $("hv-addr").textContent = h.ad;
     $("hv-phone").textContent = h.ph || "—";
     $("hv-guest").textContent = paxName;
-    $("hv-guest2").textContent = paxName;
+    /* كل ضيف في سطر مستقل (الفاصل "؛" أو ";" يفصل أسماء النزلاء) */
+    const guestParts = String(s.guestName || "").split(/[;؛]/).map((nm) => nm.trim()).filter(Boolean);
+    const guestList = (guestParts.length > 1 ? guestParts : [paxName]).map((g) => `<div>${g.toUpperCase()}</div>`).join("");
+    $("hv-guest2").innerHTML = guestList;
     $("hv-ref").textContent = s.ref;
     $("hv-bid").textContent = s.ref;
     $("hv-rdate").textContent = ddmmyyyy;

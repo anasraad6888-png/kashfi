@@ -1318,18 +1318,17 @@ tfoot td { padding: 12px 10px; background: var(--primary-light); font-weight: 80
 }
 /* 1) رأس الوكالة أعلى اليمين — أول نص عند 68pt (كتلة بارتفاع 63.5pt) */
 .htl-top { padding-top: 66pt; text-align: right; }
-.htl-topright { display: inline-block; text-align: left; }
+.htl-topright { display: inline-block; text-align: right; }
 .htl-line { font-size: 11pt; color: #525252; line-height: 17pt; }
 .htl-line b { font-weight: 700; }
-
 .htl-resno { margin-top: 19pt; font-size: 11pt; color: #000; line-height: 17pt; }
-.htl-resno span { font-weight: 700; }
+.htl-resno span { font-weight: 400; }
 /* 2) الشريط الأسود بعنوان HOTEL VOUCHER — عند 140pt · 539 × 28.5
    إزاحة: بداية 7px يميناً ثم تصحيح −2px يساراً → صافي +5px (مقياس 2x)
    = 1.875pt. margin-left يزيح الشريط ككتلة كاملة مع تثبيت عرضه 539pt */
 .htl-banner {
   background: #1e1f1e; color: #f5f5f5; text-align: center;
-  font-size: 12.5pt; font-weight: 700; letter-spacing: 3pt;
+  font-size: 12pt; font-weight: 700; letter-spacing: 0;
   text-transform: uppercase;
   height: 28.5pt; line-height: 28.5pt;
   width: 539pt; margin-left: 1.875pt;
@@ -1342,14 +1341,15 @@ tfoot td { padding: 12px 10px; background: var(--primary-light); font-weight: 80
   width: 539pt; table-layout: fixed;
   border-collapse: separate; border-spacing: 1.5pt 0; /* فجوة 1.5pt (3px في الصفحة) بين الخلايا */
 }
-.htl-t td { box-sizing: border-box; overflow: hidden; vertical-align: middle; }
-/* عنوان ذهبي / قيمة رمادية */
+.htl-t td { box-sizing: border-box; overflow: hidden; }
+/* عنوان ذهبي / قيمة رمادية — العناوين Regular (ليست Bold) وتلتصق يساراً */
 .htl-h {
-  background: #edbe45; font-size: 12pt; font-weight: 600; color: #000;
-  padding: 0 6pt; white-space: nowrap;
+  background: #edbe45; font-size: 12pt; font-weight: 400; color: #000;
+  padding: 0 6pt; white-space: nowrap; text-align: left;
 }
 .htl-v {
-  background: #e6e7e8; font-size: 11pt; color: #525252; padding: 0 6pt;
+  background: #e6e7e8; font-size: 11pt; color: #525252; font-weight: 400;
+  padding: 4pt 0 0 6pt; text-align: left; vertical-align: top;
 }
 /* نصفا خلية الفندق (اسم · عنوان) بجدول متداخل 50/50 —
    html2canvas لا يطبّق width:50% على inline-block، لذا نستخدم جدولاً بجدول_fixed */
@@ -1367,11 +1367,11 @@ tfoot td { padding: 12px 10px; background: var(--primary-light); font-weight: 80
 /* ───── الصف 1: الفندق — عمودان 404 / 133.5pt (807/266px) ───── */
 .htl-t1 .c1 { width: 404pt; }
 .htl-t1 .c2 { width: 133.5pt; }
-.htl-t1h { margin-top: 2.5pt; } .htl-t1h td { height: 29pt; }
+.htl-t1 { margin-top: 2.5pt; } .htl-t1h td { height: 29pt; vertical-align: middle; text-align: left; }
 /* ارتفاع القيمة 42.5pt = 85px (صفا سطرين كالمرجع) — html2canvas يحترم height على
    <td> فقط (يتجاهل min-height). للعنوان الأطول من سطرين نرفع height ديناميكياً من
    fillHotelVoucher حتى تتمدد الخلية مع عدد الأسطر — والـ overflow ظاهر فلا قصّ */
-.htl-t1v { margin-top: 0.25pt; } .htl-t1v td { height: 42.5pt; overflow: visible; }
+.htl-t1v { margin-top: 0.25pt; } .htl-t1v td { height: 42.5pt; overflow: visible; vertical-align: top; }
 /* ───── الصف 2: القائد والحجز — 263.5 / 139 / 133.5pt بعرض جدول 539pt ─────
    إزاحة صفر: المجموع = 263.5+1.5+139+1.5+133.5 = 539pt = عرض جدول الصف 1،
    فيُطابق حدّ Booking ID الأيمن حدّ عمود الفندق، ويتموضع عمود Reservation
@@ -1380,8 +1380,9 @@ tfoot td { padding: 12px 10px; background: var(--primary-light); font-weight: 80
 .htl-t2 .c1 { width: 263.5pt; }
 .htl-t2 .c2 { width: 139pt; }
 .htl-t2 .c3 { width: 133.5pt; }
-.htl-t2h { margin-top: 1.5pt; } .htl-t2h td { height: 29pt; }
-.htl-t2v { margin-top: 0.5pt; } .htl-t2v td { height: 28.5pt; }
+.htl-t2h { margin-top: 1.5pt; } .htl-t2h td { height: 29pt; vertical-align: middle; text-align: left; }
+.htl-t2h td { padding-left: 8pt; }
+.htl-t2v { margin-top: 0.5pt; } .htl-t2v td { height: 28.5pt; vertical-align: top; text-align: left; }
 /* ───── الصف 3: تفاصيل الإقامة — ستة أعمدة ─────
    التعديل (مرتان ×2px): عمودا Check-in وCheck-out أطول بـ1px لكل منهما
    في كل مرة (1+1=2px)، فيمتدّان ليملآ الفراغ بعد إزاحة الأعمدة الأربعة
@@ -1394,8 +1395,21 @@ tfoot td { padding: 12px 10px; background: var(--primary-light); font-weight: 80
 .htl-t3 .c4 { width: 57pt; }
 .htl-t3 .c5 { width: 139pt; }
 .htl-t3 .c6 { width: 134pt; }
-.htl-t3h { margin-top: 1pt; } .htl-t3h td { height: 29pt; }
-.htl-t3v { margin-top: 1.5pt; } .htl-t3v td { height: 87pt; font-size: 11pt; padding: 0 4pt; }
+.htl-t3h { margin-top: 1pt; } .htl-t3h td { height: 29pt; vertical-align: middle; }
+/* عناوين Check-in/Check-out/Nights/Rooms: وسط أفقياً؛ Room Type/Meal Type: يسار */
+.htl-t3h .c1, .htl-t3h .c2, .htl-t3h .c3, .htl-t3h .c4 { text-align: center; }
+.htl-t3h .c5, .htl-t3h .c6 { text-align: left; }
+.htl-t3v { margin-top: 1.5pt; } .htl-t3v td { height: 87pt; font-size: 11pt; padding: 1pt 0 0 0; vertical-align: top; }
+/* قيم Check-in/Check-out/Nights/Rooms: وسط أفقياً + أعلى الخلية */
+.htl-t3v .c1, .htl-t3v .c2, .htl-t3v .c3, .htl-t3v .c4 { text-align: center; }
+/* قيم Room Type و Meal Type: يسار + أعلى، ويلتف النص على أسطر */
+.htl-t3v .c5, .htl-t3v .c6 { text-align: left; padding-left: 6pt; }
+/* الأيقونة الصغيرة أسفل القيمة (ساعة/هلال/باب) — أمام الخلية تظل متمحورة */
+.htl-cv span { display: block; }
+.htl-ic { display: block; margin: 14pt auto 0; }
+.htl-ic-w17 { width: 17.5pt; height: 17.5pt; }
+.htl-ic-moon { width: 17.5pt; height: 18pt; }
+.htl-ic-door { width: 16.5pt; height: 24pt; margin-top: 9.5pt; }
 /* ───── الصف 4: الضيوف + الخريطة — 255.5 / 278pt (511/556px) ───── */
 .htl-t4 { margin-top: 1pt; }
 .htl-t4 .c1 { width: 255.5pt; }
@@ -1404,9 +1418,12 @@ tfoot td { padding: 12px 10px; background: var(--primary-light); font-weight: 80
 .htl-t4 .htl-names { height: 142pt; border-top: 0.5pt solid #fff; }
 .htl-t4 .htl-map { height: 170.5pt; }
 .htl-guestshead span.gname { display: inline-block; width: 60%; text-align: left; }
-.htl-guestshead span.pax { display: inline-block; width: 40%; text-align: right; font-size: 12pt; font-weight: 700; }
-.htl-names { background: #e6e7e8; vertical-align: top; padding: 8pt 6pt; font-size: 11pt; font-weight: 700; color: #525252; line-height: 1.5; }
-.htl-map img { display: block; width: 100%; height: 100%; border: none; }
+.htl-guestshead span.pax { display: inline-block; width: 40%; text-align: right; padding-right: 25pt; font-size: 12pt; font-weight: 400; box-sizing: border-box; }
+.htl-guestshead span.pax b { font-size: 14pt; font-weight: 700; }
+.htl-names { background: #e6e7e8; vertical-align: top; text-align: left; padding: 10pt 0 0 6pt; font-size: 11pt; font-weight: 400; color: #525252; line-height: 13pt; }
+.htl-names div { line-height: 12.5pt; }
+.htl-map { padding: 0; }
+.htl-map img { display: block; width: 100%; height: 100%; border: none; margin: 0; object-fit: fill; }
 /* ───── التذييل الأسود — عند 595pt · 539 × 28.5
    إزاحة: بداية 7px يميناً ثم تصحيح −2px يساراً → صافي +5px (مقياس 2x)
    = 1.875pt مثل الشريط العلوي — margin-left يزيح الكتلة كاملة
@@ -1416,7 +1433,7 @@ tfoot td { padding: 12px 10px; background: var(--primary-light); font-weight: 80
   font-family: "Liberation Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
   font-size: 9pt; letter-spacing: .2pt;
   height: 28.5pt; margin-top: 0;
-  line-height: 28.5pt; padding: 0 16pt;
+  line-height: 28.5pt; padding: 0 15pt 0 11pt;
   width: 539pt; margin-left: 1.875pt;
   box-sizing: border-box;
 }
