@@ -1372,6 +1372,9 @@ tfoot td { padding: 12px 10px; background: var(--primary-light); font-weight: 80
    <td> فقط (يتجاهل min-height). للعنوان الأطول من سطرين نرفع height ديناميكياً من
    fillHotelVoucher حتى تتمدد الخلية مع عدد الأسطر — والـ overflow ظاهر فلا قصّ */
 .htl-t1v { margin-top: 0.25pt; } .htl-t1v td { height: 42.5pt; overflow: visible; vertical-align: top; }
+/* تحريك نص "Hotel Address" وقيمة العنوان تحته فقط بمقدار 45px (22.5pt بمقياس 2x)
+   إلى اليسار — عبر إزاحة سالبة للنص وحده، دون تحريك أي خلية أو نص آخر */
+.htl-addr-label, #hv-addr { margin-left: -22.5pt; }
 /* ───── الصف 2: القائد والحجز — 263.5 / 139 / 133.5pt بعرض جدول 539pt ─────
    إزاحة صفر: المجموع = 263.5+1.5+139+1.5+133.5 = 539pt = عرض جدول الصف 1،
    فيُطابق حدّ Booking ID الأيمن حدّ عمود الفندق، ويتموضع عمود Reservation
