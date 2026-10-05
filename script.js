@@ -3097,6 +3097,7 @@ document.addEventListener("DOMContentLoaded", () => {
     $("hs-rooms").textContent = `${hotSel.rooms} غرفة / ${hotSel.guests} نزلاء`;
     $("hs-total").textContent = hFmt(h.p * hotSel.nights * hotSel.rooms);
     $("hotelGuestBox").hidden = false;
+    syncGuestInputs(); /* خانات أسماء النزلاء وفق العدد المختار */
     setTimeout(() => bsum.scrollIntoView({ behavior: "smooth", block: "start" }), 80);
   });
 
@@ -3104,14 +3105,19 @@ document.addEventListener("DOMContentLoaded", () => {
     if (!hotSel) return;
     const name = ($("hotelGuest").value || "").trim();
     if (!name) { toast("⚠️ اكتب اسم القائد (أول النزلاء)"); return; }
-    hotSel.guestName = name;
-    /* عندما يكون عدد النزلاء أكثر من واحد يجب كتابة جميع أسمائهم —
-       كل اسم مفصول بمسافة أو فاصلة، والاسم الأول دائماً هو القائد */
-    const gNames = parseGuestList(name, hotSel.guests);
-    if (hotSel.guests > 1 && gNames.length < hotSel.guests) {
-      toast(`⚠️ يجب كتابة أسماء جميع النزلاء (${gNames.length}/${hotSel.guests}): اكتب ${hotSel.guests} أسماء مفصولة بمسافات — وأول اسم هو القائد`);
+    /* خانة مستقلة لكل نزيل حسب العدد المختار — الاسم لا يُقسَّم إطلاقاً */
+    const inputs = [document.getElementById("hotelGuest")];
+    for (let i = 2; i <= hotSel.guests; i++) {
+      const el = document.getElementById("hotelGuest" + i);
+      if (el) inputs.push(el);
+    }
+    const gNames = inputs.map((el) => (el ? (el.value || "").trim() : ""));
+    const emptyIdx = gNames.findIndex((v) => !v);
+    if (hotSel.guests > 1 && emptyIdx >= 0) {
+      toast(`⚠️ اكتب أسماء جميع النزلاء — الخانة الفارغة: ${GT_ORD[emptyIdx] || (emptyIdx + 1)}`);
       return;
     }
+    hotSel.guestName = gNames[0];
     hotSel.guestNames = gNames;
     /* مهم: إظهار القسم قبل التعبئة — fitCell/wrapLines يقيسان بعرض الخلايا
        الفعلي (getBoundingClientRect) وإلا كان العرض 0 فيُتخطّيان ولا يُطبَّق
@@ -3229,20 +3235,41 @@ document.addEventListener("DOMContentLoaded", () => {
     el.setAttribute("data-lines", String(lines.length));
   }
 
-  /* أسماء النزلاء كما كتبها المستخدم بالضبط — بلا عكس ولا تغيير حالة:
-     نازل واحد (guests<=1): الاسم كاملاً كما هو (قد يحوي مسافات).
-     نزلاء متعددون (guests>1): كل اسم مفصول بمسافة/فاصلة/فاصلة منقوطة،
-     والاسم الأول دائماً هو القائد (يُطبع تحت Leader Name وكأول سطر في Guests Name). */
-  function parseGuestList(raw, guests) {
-    const parts = String(raw || "").split(/[\s,،;؛]+/).map((t) => t.trim()).filter(Boolean);
-    if (guests <= 1) return parts.length ? [parts.join(" ")] : [];
-    return parts;
+  /* خانات أسماء النزلاء حسب العدد المختار — خانة مستقلة لكل نزيل (لا تقسيم):
+     أول الخانات (hotelGuest) ثابتة في HTML، والبقية تُضاف/تُحذف هنا تلقائياً. */
+  const GT_ORD = ["الأول (القائد)", "الثاني", "الثالث", "الرابع", "الخامس", "السادس", "السابع", "الثامن", "التاسع"];
+  function syncGuestInputs() {
+    const box = document.getElementById("hotelGuestRows");
+    if (!box) return;
+    const count = Math.max(1, Math.min(9, parseInt(($("hGuests").value || "1"), 10) || 1));
+    while (box.children.length < count) {
+      const i = box.children.length + 1;
+      const row = document.createElement("div");
+      row.className = "pn-row";
+      const inp = document.createElement("input");
+      inp.type = "text";
+      inp.id = "hotelGuest" + i;
+      inp.className = "pn-name guest-input";
+      inp.placeholder = "اسم النزيل " + GT_ORD[i - 1] + "…";
+      inp.autocomplete = "off";
+      row.appendChild(inp);
+      box.appendChild(row);
+    }
+    while (box.children.length > count) box.removeChild(box.lastElementChild);
+    if (hotSel) {
+      hotSel.guests = count;
+      const bsum = $("hotel-booking");
+      if (bsum && !bsum.hidden && hotSel.rooms) $("hs-rooms").textContent = `${hotSel.rooms} غرفة / ${hotSel.guests} نزلاء`;
+    }
   }
+  $("hGuests").addEventListener("input", syncGuestInputs);
+  syncGuestInputs();
 
   function fillHotelVoucher() {
     const s = hotSel, h = s.h;
-    /* أسماء النزلاء كما كتبها المستخدم بالضبط — بدون عكس ولا تغيير حالة */
-    const guestNames = parseGuestList(s.guestName, s.guests);
+    /* أسماء النزلاء كما كتبها المستخدم بالضبط — من خانة مستقلة لكل نزيل،
+       بلا تقسيم ولا عكس ولا تغيير حالة: القائد هو اسم الخانة الأولى كاملاً */
+    const guestNames = Array.isArray(s.guestNames) ? s.guestNames.filter(Boolean) : [];
     const d = new Date();
     const ddmmyyyy = `${String(d.getDate()).padStart(2, "0")}-${String(d.getMonth() + 1).padStart(2, "0")}-${d.getFullYear()}`;
     $("hv-hotel").textContent = h.n.toUpperCase();

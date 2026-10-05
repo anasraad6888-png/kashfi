@@ -421,10 +421,10 @@
         <h2 class="card-title">🏨 إقامتك المختارة</h2>
         <div class="pax-names" id="hotelGuestBox" hidden>
           <span class="pn-title">🧑 أسماء النزلاء</span>
-          <p class="pn-hint">عندَ نزلاءٍ متعددين اكتب <b>أسماءهم جميعاً</b> مفصولة بمسافات كما تكتبها تماماً — أول اسم يُطبع تحت <b>Leader Name</b> ويكون أول سطر في <b>Guests Name</b>، وتليها بقية الأسماء بنفس ترتيب الكتابة (مثال: <b>anas raad jasim</b>).</p>
-          <div class="pn-rows">
+          <p class="pn-hint">تظهر خانة لكل نزيل حسب العدد المختار — اكتب <b>اسم كل نزيل كاملاً</b> في خانته، وأول خانة هي <b>القائد</b> (Leader Name)، ويُطبع الجميع بالترتيب في <b>Guests Name</b>.</p>
+          <div class="pn-rows" id="hotelGuestRows">
             <div class="pn-row">
-              <input type="text" id="hotelGuest" class="pn-name" placeholder="اكتب اسم القائد ثم بقية النزلاء مفصولة بمسافات…" autocomplete="off">
+              <input type="text" id="hotelGuest" class="pn-name guest-input" placeholder="اسم النزيل الأول (القائد)…" autocomplete="off">
             </div>
           </div>
           <div class="actions-row">
