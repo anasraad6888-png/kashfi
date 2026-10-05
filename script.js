@@ -3103,8 +3103,16 @@ document.addEventListener("DOMContentLoaded", () => {
   $("genHotelVoucherBtn").addEventListener("click", () => {
     if (!hotSel) return;
     const name = ($("hotelGuest").value || "").trim();
-    if (!name) { toast("⚠️ اكتب اسم النزيل الرئيسي"); return; }
+    if (!name) { toast("⚠️ اكتب اسم القائد (أول النزلاء)"); return; }
     hotSel.guestName = name;
+    /* عندما يكون عدد النزلاء أكثر من واحد يجب كتابة جميع أسمائهم —
+       كل اسم مفصول بمسافة أو فاصلة، والاسم الأول دائماً هو القائد */
+    const gNames = parseGuestList(name, hotSel.guests);
+    if (hotSel.guests > 1 && gNames.length < hotSel.guests) {
+      toast(`⚠️ يجب كتابة أسماء جميع النزلاء (${gNames.length}/${hotSel.guests}): اكتب ${hotSel.guests} أسماء مفصولة بمسافات — وأول اسم هو القائد`);
+      return;
+    }
+    hotSel.guestNames = gNames;
     /* مهم: إظهار القسم قبل التعبئة — fitCell/wrapLines يقيسان بعرض الخلايا
        الفعلي (getBoundingClientRect) وإلا كان العرض 0 فيُتخطّيان ولا يُطبَّق
        إصلاح الالتفاف على العنوان فيتكرر قصّ آخر كلمة في الـ PDF */
@@ -3221,19 +3229,29 @@ document.addEventListener("DOMContentLoaded", () => {
     el.setAttribute("data-lines", String(lines.length));
   }
 
+  /* أسماء النزلاء كما كتبها المستخدم بالضبط — بلا عكس ولا تغيير حالة:
+     نازل واحد (guests<=1): الاسم كاملاً كما هو (قد يحوي مسافات).
+     نزلاء متعددون (guests>1): كل اسم مفصول بمسافة/فاصلة/فاصلة منقوطة،
+     والاسم الأول دائماً هو القائد (يُطبع تحت Leader Name وكأول سطر في Guests Name). */
+  function parseGuestList(raw, guests) {
+    const parts = String(raw || "").split(/[\s,،;؛]+/).map((t) => t.trim()).filter(Boolean);
+    if (guests <= 1) return parts.length ? [parts.join(" ")] : [];
+    return parts;
+  }
+
   function fillHotelVoucher() {
     const s = hotSel, h = s.h;
-    const paxName = (s.guestName.includes(",") ? s.guestName : s.guestName.split(/\s+/).reverse().join(", ")).toUpperCase();
+    /* أسماء النزلاء كما كتبها المستخدم بالضبط — بدون عكس ولا تغيير حالة */
+    const guestNames = parseGuestList(s.guestName, s.guests);
     const d = new Date();
     const ddmmyyyy = `${String(d.getDate()).padStart(2, "0")}-${String(d.getMonth() + 1).padStart(2, "0")}-${d.getFullYear()}`;
     $("hv-hotel").textContent = h.n.toUpperCase();
     $("hv-addr").textContent = h.ad;
     $("hv-phone").textContent = h.ph || "—";
-    $("hv-guest").textContent = paxName;
-    /* كل ضيف في سطر مستقل (الفاصل "؛" أو ";" يفصل أسماء النزلاء) */
-    const guestParts = String(s.guestName || "").split(/[;؛]/).map((nm) => nm.trim()).filter(Boolean);
-    const guestList = (guestParts.length > 1 ? guestParts : [paxName]).map((g) => `<div>${g.toUpperCase()}</div>`).join("");
-    $("hv-guest2").innerHTML = guestList;
+    $("hv-guest").textContent = guestNames.length ? guestNames[0] : "—";
+    /* كل ضيف في سطر مستقل بنفس الترتيب الذي كتبه المستخدم — القائد أولاً */
+    const escHtml = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+    $("hv-guest2").innerHTML = (guestNames.length ? guestNames : ["—"]).map((g) => `<div>${escHtml(g)}</div>`).join("");
     $("hv-ref").textContent = s.ref;
     $("hv-bid").textContent = s.ref;
     $("hv-rdate").textContent = ddmmyyyy;
