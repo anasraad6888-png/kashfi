@@ -1380,9 +1380,8 @@ tfoot td { padding: 12px 10px; background: var(--primary-light); font-weight: 80
 .htl-t2 .c1 { width: 263.5pt; }
 .htl-t2 .c2 { width: 139pt; }
 .htl-t2 .c3 { width: 133.5pt; }
-.htl-t2h { margin-top: 1.5pt; } .htl-t2h td { height: 29pt; vertical-align: middle; text-align: left; }
-.htl-t2h td { padding-left: 8pt; }
-.htl-t2v { margin-top: 0.5pt; } .htl-t2v td { height: 28.5pt; vertical-align: top; text-align: left; }
+.htl-t2h { margin-top: 1.5pt; } .htl-t2h td { height: 29pt; vertical-align: middle; text-align: left; padding-left: 6pt; }
+.htl-t2v { margin-top: 0.5pt; } .htl-t2v td { height: 28.5pt; vertical-align: top; text-align: left; padding-left: 6pt; }
 /* ───── الصف 3: تفاصيل الإقامة — ستة أعمدة ─────
    التعديل (مرتان ×2px): عمودا Check-in وCheck-out أطول بـ1px لكل منهما
    في كل مرة (1+1=2px)، فيمتدّان ليملآ الفراغ بعد إزاحة الأعمدة الأربعة
@@ -1396,14 +1395,15 @@ tfoot td { padding: 12px 10px; background: var(--primary-light); font-weight: 80
 .htl-t3 .c5 { width: 139pt; }
 .htl-t3 .c6 { width: 134pt; }
 .htl-t3h { margin-top: 1pt; } .htl-t3h td { height: 29pt; vertical-align: middle; }
-/* عناوين Check-in/Check-out/Nights/Rooms: وسط أفقياً؛ Room Type/Meal Type: يسار */
-.htl-t3h .c1, .htl-t3h .c2, .htl-t3h .c3, .htl-t3h .c4 { text-align: center; }
-.htl-t3h .c5, .htl-t3h .c6 { text-align: left; }
+/* عناوين Check-in/Check-out/Nights/Rooms: وسط أفقياً؛ Room Type/Meal Type: يسار ببعد 12px
+   ملاحظة: استُخدم nth-child لأن فئات .c1-.c6 على عناصر <col> لا تُطبَّق على الخلايا <td> */
+.htl-t3h td:nth-child(-n+4) { text-align: center; }
+.htl-t3h td:nth-child(n+5) { text-align: left; padding-left: 6pt; }
 .htl-t3v { margin-top: 1.5pt; } .htl-t3v td { height: 87pt; font-size: 11pt; padding: 1pt 0 0 0; vertical-align: top; }
 /* قيم Check-in/Check-out/Nights/Rooms: وسط أفقياً + أعلى الخلية */
-.htl-t3v .c1, .htl-t3v .c2, .htl-t3v .c3, .htl-t3v .c4 { text-align: center; }
-/* قيم Room Type و Meal Type: يسار + أعلى، ويلتف النص على أسطر */
-.htl-t3v .c5, .htl-t3v .c6 { text-align: left; padding-left: 6pt; }
+.htl-t3v td:nth-child(-n+4) { text-align: center; }
+/* قيم Room Type و Meal Type: يسار + أعلى ببعد 12px من اليسار، ويلتف النص على أسطر */
+.htl-t3v td:nth-child(n+5) { text-align: left; padding-left: 6pt; }
 /* الأيقونة الصغيرة أسفل القيمة (ساعة/هلال/باب) — أمام الخلية تظل متمحورة */
 .htl-cv span { display: block; }
 .htl-ic { display: block; margin: 14pt auto 0; }
@@ -1427,18 +1427,20 @@ tfoot td { padding: 12px 10px; background: var(--primary-light); font-weight: 80
 /* ───── التذييل الأسود — عند 595pt · 539 × 28.5
    إزاحة: بداية 7px يميناً ثم تصحيح −2px يساراً → صافي +5px (مقياس 2x)
    = 1.875pt مثل الشريط العلوي — margin-left يزيح الكتلة كاملة
-   الخط: Liberation Sans (موحّد مع بقية البطاقة) */
+   الخط: Monospace (Courier) صغير كالمرجعية — النص الأيسر على بعد 22px
+   والنص الأيمن على بعد 30px من حافتي الشريط */
 .htl-footer {
   background: #1e1f1e; color: #fff;
-  font-family: "Liberation Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
-  font-size: 9pt; letter-spacing: .2pt;
+  font-family: "Courier New", Courier, monospace;
+  font-size: 8.5pt; letter-spacing: 0;
   height: 28.5pt; margin-top: 0;
-  line-height: 28.5pt; padding: 0 15pt 0 11pt;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 15pt 0 11pt;
   width: 539pt; margin-left: 1.875pt;
   box-sizing: border-box;
 }
 .htl-footer b { font-weight: 700; }
-.htl-footer .fr { float: right; }
+.htl-footer .fr { float: none; }
 @media print {
   .htl-sheet { box-shadow: none; border: none; }
 }
