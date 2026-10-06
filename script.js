@@ -2878,9 +2878,9 @@ function hotelNights() {
    والنتائج تُخزَّن محلياً 30 يوماً. التعريف (النجوم/السعر/التقييم/المرافق) تقديري
    للتجربة لأن Geoapify لا يوفّر أسعاراً — الاسم والعنوان والهاتف حقيقية. */
 const GEO_KEY = "cee249e0b0cb4959967b9cb15107d5a3";
-/* إصدار 2: الفنادق المخزَّنة تتضمن إحداثياتها (المطلوبة لخريطة Geoapify لكل فندق) —
-   أي كاش قديم من الإصدار 1 (بلا إحداثيات) يُتجاهل تلقائياً لأن اسم المفتاح تغيّر */
-const GEO_STORE = "kashfi_geo_hotels_v2";
+/* إصدار 3: أسماء وعناوين الفنادق لاتينية (إنجليزية) حصراً — lang=en + نسخ صوتي
+   محلي؛ أي كاش سابق يعرض أسماء محلية (عربية) أو بلا إحداثيات يُتجاهل تلقائياً */
+const GEO_STORE = "kashfi_geo_hotels_v3";
 const GEO_TTL = 30 * 24 * 3600 * 1000;
 
 /* خريطة Geoapify الثابتة الخاصة بالفندق (حسب إحداثياته) — بدل صورة ثابتة واحدة
@@ -2921,6 +2921,33 @@ function attachHotelCoords(h, i, center) {
   return Object.assign({}, h, { lat: base.lat + off, lon: base.lon + off });
 }
 
+/* نسخ صوتي عربي ← لاتيني لضمان عرض أسماء/عناوين الفنادق بالإنجليزية حصراً حتى
+   حين لا يوفّر Geoapify اسماً إنجليزياً (فهو يُرجع الاسم المحلي) */
+const AR_LAT = {
+  "ء": "", "أ": "a", "إ": "i", "آ": "a", "ا": "a", "ب": "b", "ت": "t", "ث": "th",
+  "ج": "j", "ح": "h", "خ": "kh", "د": "d", "ذ": "th", "ر": "r", "ز": "z", "س": "s",
+  "ش": "sh", "ص": "s", "ض": "d", "ط": "t", "ظ": "z", "ع": "a", "غ": "gh", "ف": "f",
+  "ق": "q", "ك": "k", "ل": "l", "م": "m", "ن": "n", "ه": "h", "و": "w", "ي": "y",
+  "ى": "y", "ة": "a", "ئ": "i", "ؤ": "u", "پ": "p", "چ": "ch", "ژ": "zh", "ک": "k",
+  "گ": "g", "ی": "y", "ڤ": "v", "ھ": "h", "ہ": "h", "ە": "a", "ې": "e"
+};
+function latinizeHotelText(t) {
+  if (!t) return t;
+  let s = String(t).normalize("NFKC");
+  s = s.replace(/[٠-٩۰-۹]/gu, (d) => String("٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹".indexOf(d) % 10));
+  s = s.replace(/[\u064B-\u0652\u0670\u0640]/gu, ""); /* التشكيل وألف المدّ */
+  s = s.replace(/فندق/gu, "Hotel"); /* "فندق" → Hotel */
+  s = s.replace(/[ء-ي\u0679\u067E\u0686\u0698\u06A9\u06AF\u06CC\u06C1\u06D5]/gu, (ch) => AR_LAT[ch] || "");
+  s = s.replace(/[\u06D4\u060C\u061B]/gu, " "); /* نقطة/فاصلة/فاصلة منقوطة عربية */
+  s = s.replace(/[\u200C\u200D]/gu, ""); /* رموز التحكم */
+  return s.replace(/\s+/gu, " ").trim();
+}
+/* تكبير أول حرف من كل كلمة — ليظهر الاسم/العنوان المنسوخ بمظهر إنجليزي لائق */
+function capLaz(t) {
+  if (!t) return t;
+  return String(t).split(" ").map((w) => w ? w.charAt(0).toUpperCase() + w.slice(1) : w).join(" ");
+}
+
 function geoCache() {
   try { return JSON.parse(localStorage.getItem(GEO_STORE) || "{}"); } catch { return {}; }
 }
@@ -2938,7 +2965,7 @@ const CITY_BASE_PRICE = {
 const GEO_AMEN = ["إفطار", "واي فاي مجاني", "خدمة الغرف", "تكييف"];
 
 async function geoGeocode(q) {
-  const url = `https://api.geoapify.com/v1/geocode/search?text=${encodeURIComponent(q)}&format=json&limit=1&apiKey=${GEO_KEY}`;
+  const url = `https://api.geoapify.com/v1/geocode/search?text=${encodeURIComponent(q)}&format=json&limit=1&lang=en&apiKey=${GEO_KEY}`;
   const resp = await fetch(url);
   if (!resp.ok) throw new Error("geocode HTTP " + resp.status);
   const j = await resp.json();
@@ -2974,7 +3001,7 @@ async function geoCityHotels(cityAr, query, coords, countryHint) {
     ? { lat: coords.lat, lon: coords.lon, city: cityAr || query, country: countryHint || "" }
     : await geoGeocode(query);
   const url = `https://api.geoapify.com/v2/places?categories=accommodation.hotel`
-    + `&filter=circle:${geo.lon},${geo.lat},5000&limit=20&apiKey=${GEO_KEY}`;
+    + `&filter=circle:${geo.lon},${geo.lat},5000&limit=20&lang=en&apiKey=${GEO_KEY}`;
   const resp = await fetch(url);
   if (!resp.ok) throw new Error("places HTTP " + resp.status);
   const j = await resp.json();
@@ -2982,14 +3009,16 @@ async function geoCityHotels(cityAr, query, coords, countryHint) {
     const pr = f.properties || {};
     const m = estHotelMeta(geo.country);
     const gc = (f.geometry && Array.isArray(f.geometry.coordinates)) ? f.geometry.coordinates : [];
+    const rawName = pr.name || "Hotel";
     return {
-      n: pr.name || "Hotel",
-      c: geo.city || cityAr,
+      n: capLaz(latinizeHotelText(rawName)), /* اسم لاتيني (إنجليزي) حصراً */
+      nRaw: rawName, /* الاسم الأصلي — للبحث المطابق بأي لغة */
+      c: capLaz(latinizeHotelText(geo.city || cityAr)),
       cc: geo.country || "",
       ar: cityAr,
       s: m.s, p: m.p, r: m.r,
       a: GEO_AMEN.slice(0, 2 + Math.floor(Math.random() * 3)),
-      ad: geoAddr(pr),
+      ad: capLaz(latinizeHotelText(geoAddr(pr))), /* عنوان لاتيني (إنجليزي) حصراً */
       ph: (pr.contact && pr.contact.phone) || "",
       lat: Number(gc[1]), /* إحداثيات الفندق — للخريطة الثابتة الخاصة به */
       lon: Number(gc[0]),
@@ -3086,7 +3115,7 @@ document.addEventListener("DOMContentLoaded", () => {
        الفنادق المحلية المدمجة (اسم مطابق داخل نفس الوجهة) */
     if (nameQ) {
       const m = (v) => String(v || "").toLowerCase().includes(nameQ);
-      let flt = list.filter((h) => m(h.n) || m(h.ad) || m(h.c));
+      let flt = list.filter((h) => m(h.n) || m(h.nRaw) || m(h.ad) || m(h.c));
       if (!flt.length) {
         flt = HOTEL_DB.filter((h) => m(h.n) && (h.ar === arName || h.c.toLowerCase() === q.toLowerCase()));
         if (flt.length) source = "local";
