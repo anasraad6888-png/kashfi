@@ -3443,8 +3443,6 @@ document.addEventListener("DOMContentLoaded", () => {
         k++;
       }
       const info = "/Title (Hotel Booking Confirmation)"
-        + "\n/Subject (Provisional illustrative hotel booking confirmation generated for demonstration purposes.)"
-        + "\n/Keywords (hotel, booking, confirmation, reservation, provisional, demonstration)"
         + "\n/Creator (Apache FOP Version 2.3)"
         + "\n/Producer (Apache FOP Version 2.3)";
       let out = pdf.output();
