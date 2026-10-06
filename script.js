@@ -2881,6 +2881,17 @@ const GEO_KEY = "cee249e0b0cb4959967b9cb15107d5a3";
 const GEO_STORE = "kashfi_geo_hotels_v1";
 const GEO_TTL = 30 * 24 * 3600 * 1000;
 
+/* خريطة Geoapify الثابتة الخاصة بالفندق (حسب إحداثياته) — بدل صورة ثابتة واحدة
+   لجميع الفنادق. الفنادق الثابتة بلا إحداثيات تعود للصورة الاحتياطية. */
+function hotelMapUrl(h) {
+  if (!h || !Number.isFinite(h.lat) || !Number.isFinite(h.lon)) return "assets/img/htl_map.png";
+  return "https://maps.geoapify.com/v1/staticmap"
+    + "?style=osm-bright-smooth&width=600&height=400"
+    + `&center=lonlat:${h.lon},${h.lat}&zoom=16`
+    + `&marker=lonlat:${h.lon},${h.lat};type:awesome;color:%23bb3f73;size:medium;icon:hotel`
+    + `&apiKey=${GEO_KEY}`;
+}
+
 function geoCache() {
   try { return JSON.parse(localStorage.getItem(GEO_STORE) || "{}"); } catch { return {}; }
 }
@@ -2936,6 +2947,7 @@ async function geoCityHotels(cityAr, query, coords, countryHint) {
   const hotels = (j.features || []).map((f) => {
     const pr = f.properties || {};
     const m = estHotelMeta(geo.country);
+    const gc = (f.geometry && Array.isArray(f.geometry.coordinates)) ? f.geometry.coordinates : [];
     return {
       n: pr.name || "Hotel",
       c: geo.city || cityAr,
@@ -2944,7 +2956,9 @@ async function geoCityHotels(cityAr, query, coords, countryHint) {
       s: m.s, p: m.p, r: m.r,
       a: GEO_AMEN.slice(0, 2 + Math.floor(Math.random() * 3)),
       ad: geoAddr(pr),
-      ph: (pr.contact && pr.contact.phone) || ""
+      ph: (pr.contact && pr.contact.phone) || "",
+      lat: Number(gc[1]), /* إحداثيات الفندق — للخريطة الثابتة الخاصة به */
+      lon: Number(gc[0]),
     };
   }).filter((h) => h.n && h.n !== "Hotel" && h.ad);
   cache[cityAr] = { at: Date.now(), hotels };
@@ -3285,6 +3299,12 @@ document.addEventListener("DOMContentLoaded", () => {
     $("hv-hotel").textContent = h.n.toUpperCase();
     $("hv-addr").textContent = h.ad;
     $("hv-phone").textContent = h.ph || "—";
+    /* خريطة Geoapify الثابتة حسب إحداثيات الفندق — بلا إحداثيات تعود للصورة الثابتة */
+    const mimg = $("hv-map");
+    if (mimg) {
+      mimg.onerror = () => { if (mimg.src.indexOf("staticmap") >= 0) mimg.src = "assets/img/htl_map.png"; };
+      mimg.src = hotelMapUrl(h);
+    }
     $("hv-guest").textContent = guestNames.length ? guestNames[0] : "—";
     /* كل ضيف في سطر مستقل بنفس الترتيب الذي كتبه المستخدم — القائد أولاً */
     const escHtml = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -3321,6 +3341,11 @@ document.addEventListener("DOMContentLoaded", () => {
       /* تثبيت الدقة بين التوليدات: بانتظار اكتمال تحميل خطوط الويب (Cairo/Harir)
          حتى لا يلتقط html2canvas بنسخة احتياطية بمقاييس مختلفة (سبب تذبذب ±3/+8) */
       if (document.fonts && document.fonts.ready) { try { await document.fonts.ready; } catch (e) {} }
+      /* انتظار اكتمال تحميل خريطة Geoapify الخاصة بالفندق حتى لا تُلتقط فارغة/ناقصة */
+      const mimg = $("hv-map");
+      if (mimg && mimg.src && mimg.src.indexOf("staticmap") >= 0 && !mimg.complete) {
+        await new Promise((r) => { mimg.addEventListener("load", r, { once: true }); mimg.addEventListener("error", r, { once: true }); });
+      }
       const sheet = document.querySelector(".htl-sheet");
       const canvas = await html2canvas(sheet, { scale: 2, backgroundColor: "#ffffff", useCORS: true, logging: false });
       const { jsPDF } = window.jspdf;
