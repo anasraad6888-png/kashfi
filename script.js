@@ -2878,7 +2878,9 @@ function hotelNights() {
    والنتائج تُخزَّن محلياً 30 يوماً. التعريف (النجوم/السعر/التقييم/المرافق) تقديري
    للتجربة لأن Geoapify لا يوفّر أسعاراً — الاسم والعنوان والهاتف حقيقية. */
 const GEO_KEY = "cee249e0b0cb4959967b9cb15107d5a3";
-const GEO_STORE = "kashfi_geo_hotels_v1";
+/* إصدار 2: الفنادق المخزَّنة تتضمن إحداثياتها (المطلوبة لخريطة Geoapify لكل فندق) —
+   أي كاش قديم من الإصدار 1 (بلا إحداثيات) يُتجاهل تلقائياً لأن اسم المفتاح تغيّر */
+const GEO_STORE = "kashfi_geo_hotels_v2";
 const GEO_TTL = 30 * 24 * 3600 * 1000;
 
 /* خريطة Geoapify الثابتة الخاصة بالفندق (حسب إحداثياته) — بدل صورة ثابتة واحدة
@@ -2890,6 +2892,33 @@ function hotelMapUrl(h) {
     + `&center=lonlat:${h.lon},${h.lat}&zoom=16`
     + `&marker=lonlat:${h.lon},${h.lat};type:awesome;color:%23bb3f73;size:medium;icon:hotel`
     + `&apiKey=${GEO_KEY}`;
+}
+
+/* إحداثيات مدينة فندقٍ بلا إحداثيات — بالبحث في فهرس مدن المطارات
+   (باسم المدينة العربي أو الإنجليزي) */
+function lookupCityCoords(h) {
+  if (!h) return null;
+  if (!WORLD_CITIES || !WORLD_CITIES.length) return null;
+  const names = [h.ar, h.c, (h.ad || "").split(",")[0]].filter(Boolean)
+    .map((v) => String(v).trim().toLowerCase());
+  for (const nm of names) {
+    const hit = WORLD_CITIES.find((w) =>
+      (w.ar && String(w.ar).toLowerCase() === nm) || (w.city && String(w.city).toLowerCase() === nm));
+    if (hit) return { lat: hit.lat, lon: hit.lon };
+  }
+  return null;
+}
+
+/* ضمان إحداثيات لكل فندق يصل إلى بطاقة الحجز — حتى لا تُستخدم صورة خريطة ثابتة:
+   إحداثيات الفندق نفسه ← وسط المدينة الجغرافي ← فهرس المدن، مع إزاحة صغيرة متدرجة
+   بين فنادق المدينة الواحدة حتى تختلف خرائطها قليلاً وتظهر علاماتها متباعدة */
+function attachHotelCoords(h, i, center) {
+  if (h && Number.isFinite(h.lat) && Number.isFinite(h.lon)) return h;
+  const base = (center && Number.isFinite(center.lat) && Number.isFinite(center.lon))
+    ? center : lookupCityCoords(h);
+  if (!base) return h; /* لا إحداثيات البتة — حالة نادرة جداً (ستُستخدم الصورة الاحتياطية) */
+  const off = (i % 6) * 0.0012; /* ~130م تقريباً بين فنادق المدينة نفسها */
+  return Object.assign({}, h, { lat: base.lat + off, lon: base.lon + off });
 }
 
 function geoCache() {
@@ -2933,7 +2962,12 @@ function geoAddr(pr) {
 
 async function geoCityHotels(cityAr, query, coords, countryHint) {
   const cache = geoCache();
-  if (cache[cityAr] && Date.now() - cache[cityAr].at < GEO_TTL) return cache[cityAr].hotels;
+  const cached = cache[cityAr];
+  /* لا نُعيد كاشاً قديماً إلا إذا كانت كل فنادقه تحمل إحداثيات (الخريطة الثابتة الخاصة به) */
+  if (cached && Date.now() - cached.at < GEO_TTL && Array.isArray(cached.hotels)
+      && cached.hotels.every((h) => Number.isFinite(h.lat) && Number.isFinite(h.lon))) {
+    return cached.hotels;
+  }
   /* إذا وُجدت إحداثيات من فهرس المطارات المدمج نستخدمها مباشرة
      (أدق وأوفر لرصيد Geoapify) وإلا نجري ترميزاً جغرافياً */
   const geo = coords
@@ -3060,6 +3094,9 @@ document.addEventListener("DOMContentLoaded", () => {
       list = flt;
     }
     if (ldr) ldr.hidden = true;
+    /* ضمان إحداثيات كل فندق قبل التقديم والاختيار — حتى فنادق القاعدة المحلية
+       تُرسم على خريطة مدينتها بدل صورة ثابتة واحدة */
+    list = (list || []).map((h, i) => attachHotelCoords(h, i, fallbackCoords || (city && Number.isFinite(city.lat) ? city : null)));
     hotResults = list;
     if (srcEl) {
       srcEl.textContent = source === "geoapify"
