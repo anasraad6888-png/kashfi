@@ -1203,6 +1203,14 @@ function tktCode(len = 6) {
   return s;
 }
 
+/* رقم عشوائي خاناته أرقام فقط (بدون أي حرف) — أول خانة 1–9 فلا يبدأ بصفر:
+   n=6 → رقم الحجز (Reservation No.) · n=9 → رمز الحجز (Booking ID) */
+function tktDigits(n) {
+  let s = String(1 + Math.floor(Math.random() * 9));
+  for (let i = 1; i < n; i++) s += Math.floor(Math.random() * 10);
+  return s;
+}
+
 function buildPaxNameRows() {
   const box = $("paxNamesList");
   if (!box) return;
@@ -3085,10 +3093,10 @@ document.addEventListener("DOMContentLoaded", () => {
     const nights = Math.max(1, hotelNights() || 1);
     const rooms = Math.max(1, parseInt($("hRooms").value || "1", 10));
     const guests = Math.max(1, parseInt($("hGuests").value || "1", 10));
-    hotSel = { h, ref: tktCode(6), checkIn: inIso, checkOut: getDateField("hotelOut"), nights, rooms, guests };
+    hotSel = { h, res: tktDigits(6), bid: tktDigits(9), checkIn: inIso, checkOut: getDateField("hotelOut"), nights, rooms, guests };
     const bsum = $("hotel-booking");
     bsum.hidden = false;
-    $("hs-ref").textContent = hotSel.ref;
+    $("hs-ref").textContent = hotSel.res;
     $("hs-hotel").textContent = `${h.n} (${"★".repeat(h.s)})`;
     $("hs-city").textContent = `${h.c}, ${h.cc}`;
     $("hs-in").textContent = formatArabicDate(hotSel.checkIn);
@@ -3129,10 +3137,12 @@ document.addEventListener("DOMContentLoaded", () => {
 
   $("regenHotelBtn").addEventListener("click", () => {
     if (!hotSel) return;
-    hotSel.ref = tktCode(6);
-    $("hs-ref").textContent = hotSel.ref;
-    $("hv-ref").textContent = hotSel.ref;
-    $("hv-bid").textContent = hotSel.ref;
+    hotSel.res = tktDigits(6); /* رقم الحجز: 6 خانات أرقام فقط */
+    hotSel.bid = tktDigits(9); /* رمز الحجز: 9 خانات أرقام فقط */
+    $("hs-ref").textContent = hotSel.res;
+    $("hv-ref").textContent = hotSel.res;
+    $("hv-bid").textContent = hotSel.bid;
+    toast("🎲 تم توليد رقم حجز (6 أرقام) ورمز حجز (9 أرقام) جديدين");
   });
 
   $("cancelHotelBtn").addEventListener("click", () => {
@@ -3279,8 +3289,8 @@ document.addEventListener("DOMContentLoaded", () => {
     /* كل ضيف في سطر مستقل بنفس الترتيب الذي كتبه المستخدم — القائد أولاً */
     const escHtml = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
     $("hv-guest2").innerHTML = (guestNames.length ? guestNames : ["—"]).map((g) => `<div>${escHtml(g)}</div>`).join("");
-    $("hv-ref").textContent = s.ref;
-    $("hv-bid").textContent = s.ref;
+    $("hv-ref").textContent = s.res; /* رقم الحجز: 6 خانات أرقام فقط */
+    $("hv-bid").textContent = s.bid; /* رمز الحجز: 9 خانات أرقام فقط */
     $("hv-rdate").textContent = ddmmyyyy;
     $("hv-in").textContent = s.checkIn || "—";
     $("hv-out").textContent = s.checkOut || "—";
@@ -3338,7 +3348,7 @@ document.addEventListener("DOMContentLoaded", () => {
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `Hotel ${hotSel.h.n.replace(/[\\/:*?"<>|]/g, "-")} ${hotSel.ref}.pdf`;
+      a.download = `Hotel ${hotSel.h.n.replace(/[\\/:*?"<>|]/g, "-")} ${hotSel.res}.pdf`;
       a.click();
       setTimeout(() => URL.revokeObjectURL(url), 4000);
       toast("✅ تم تنزيل إثبات الحجز PDF");
