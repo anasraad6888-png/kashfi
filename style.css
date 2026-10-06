@@ -1432,8 +1432,22 @@ tfoot td { padding: 12px 10px; background: var(--primary-light); font-weight: 80
 .htl-names { background: #e6e7e8; vertical-align: top; text-align: left; padding: 10pt 0 0 6pt; font-size: 11pt; font-weight: 400; color: #525252; line-height: 13pt; }
 .htl-names div { line-height: 12.5pt; }
 .htl-names div + div { margin-top: 2pt; /* تباعد طفيف بين أسماء الضيوف (≈3px) */ }
-.htl-map { padding: 0; }
+.htl-map { position: relative; overflow: hidden; padding: 0; }
 .htl-map img { display: block; width: 100%; height: 100%; border: none; margin: 0; object-fit: fill; }
+/* مؤشر تحميل يغطي الخلية مكان صورة الخريطة الثابتة حتى تُحمَّل خريطة الفندق الفعلية */
+.htl-map-loader, .htl-map-fail {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  background: #f2f4f7; font-size: 9pt;
+}
+.htl-map-loader { color: #7a8290; }
+.htl-map-fail { color: #b0413d; }
+.htl-map-loader .htl-spin {
+  width: 24px; height: 24px; border: 3px solid #d9dee6; border-top-color: #bb3f73;
+  border-radius: 50%; margin-inline-end: 7px; animation: htlSpin .8s linear infinite;
+}
+@keyframes htlSpin { to { transform: rotate(360deg); } }
+/* لا تُعرض الصورة الثابتة ولا المؤشر أثناء التحميل مهما ربحت قواعد العرض الأخرى */
+.htl-map img[hidden], .htl-map-loader[hidden], .htl-map-fail[hidden] { display: none !important; }
 /* ───── التذييل الأسود — عند 595pt · 539 × 28.5
    إزاحة: بداية 7px يميناً ثم تصحيح −2px يساراً → صافي +5px (مقياس 2x)
    = 1.875pt مثل الشريط العلوي — margin-left يزيح الكتلة كاملة

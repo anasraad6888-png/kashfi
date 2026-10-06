@@ -541,7 +541,11 @@
                   <span class="gname">Guests Name</span>
                   <span class="pax">Pax:&nbsp;<b id="hv-pax">—</b></span>
                 </td>
-                <td class="htl-map" rowspan="2"><img id="hv-map" src="assets/img/htl_map.png" alt="Hotel location map"></td>
+                <td class="htl-map" rowspan="2">
+                  <div class="htl-map-loader" id="hv-map-loader"><span class="htl-spin"></span>جارٍ تحميل الخريطة…</div>
+                  <div class="htl-map-fail" id="hv-map-fail" hidden>تعذّر تحميل الخريطة</div>
+                  <img id="hv-map" src="assets/img/htl_map.png" alt="Hotel location map" hidden>
+                </td>
               </tr>
               <tr>
                 <td class="htl-v htl-names" id="hv-guest2">—</td>

@@ -3336,11 +3336,24 @@ document.addEventListener("DOMContentLoaded", () => {
     $("hv-hotel").textContent = h.n.toUpperCase();
     $("hv-addr").textContent = h.ad;
     $("hv-phone").textContent = h.ph || "—";
-    /* خريطة Geoapify الثابتة حسب إحداثيات الفندق — بلا إحداثيات تعود للصورة الثابتة */
+    /* خريطة Geoapify الثابتة حسب إحداثيات الفندق — تُخفى صورة الخريطة فوراً ويظهر
+    مؤشر تحميل حتى تكتمل الخريطة الفعلية (لا ومضة للصورة الثابتة) */
     const mimg = $("hv-map");
     if (mimg) {
-      mimg.onerror = () => { if (mimg.src.indexOf("staticmap") >= 0) mimg.src = "assets/img/htl_map.png"; };
-      mimg.src = hotelMapUrl(h);
+      const ldrEl = $("hv-map-loader"), failEl = $("hv-map-fail");
+      const showFail = () => { if (ldrEl) ldrEl.hidden = true; if (failEl) failEl.hidden = false; mimg.hidden = true; };
+      const url = hotelMapUrl(h);
+      if (url.indexOf("staticmap") < 0) { showFail(); return; } /* بلا إحداثيات: رسالة، لا صورة ثابتة */
+      mimg.hidden = true;
+      if (ldrEl) ldrEl.hidden = false;
+      if (failEl) failEl.hidden = true;
+      mimg.onload = () => {
+        if (ldrEl) ldrEl.hidden = true;
+        if (failEl) failEl.hidden = true;
+        mimg.hidden = false;
+      };
+      mimg.onerror = showFail;
+      mimg.src = url;
     }
     $("hv-guest").textContent = guestNames.length ? guestNames[0] : "—";
     /* كل ضيف في سطر مستقل بنفس الترتيب الذي كتبه المستخدم — القائد أولاً */
