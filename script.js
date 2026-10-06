@@ -3445,7 +3445,8 @@ document.addEventListener("DOMContentLoaded", () => {
       const info = "/Title (Hotel Booking Confirmation)"
         + "\n/Subject (Provisional illustrative hotel booking confirmation generated for demonstration purposes.)"
         + "\n/Keywords (hotel, booking, confirmation, reservation, provisional, demonstration)"
-        + "\n/Producer (Winnovative HTML to PDF Converter 12.15)";
+        + "\n/Creator (Apache FOP Version 2.3)"
+        + "\n/Producer (Apache FOP Version 2.3)";
       let out = pdf.output();
       out = out.replace(/\/Producer \(jsPDF [^)]*\)/, info);
       const arr = new Uint8Array(out.length);
