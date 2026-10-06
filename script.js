@@ -3303,20 +3303,41 @@ document.addEventListener("DOMContentLoaded", () => {
     const box = document.getElementById("hotelGuestRows");
     if (!box) return;
     const count = Math.max(1, Math.min(9, parseInt(($("hGuests").value || "1"), 10) || 1));
-    while (box.children.length < count) {
-      const i = box.children.length + 1;
+    /* نحتفظ بما كتبه المستخدم قبل إعادة البناء حتى لا تُفقد القيم عند زيادة/نقص العدد */
+    const values = [...box.querySelectorAll("input")].map((el) => el.value);
+    box.innerHTML = "";
+    for (let i = 1; i <= count; i++) {
       const row = document.createElement("div");
       row.className = "pn-row";
       const inp = document.createElement("input");
       inp.type = "text";
-      inp.id = "hotelGuest" + i;
+      inp.id = i === 1 ? "hotelGuest" : "hotelGuest" + i; /* أول خانة بمعرّفها الأصلي (القائد) */
       inp.className = "pn-name guest-input";
       inp.placeholder = "اسم النزيل " + GT_ORD[i - 1] + "…";
       inp.autocomplete = "off";
+      if (values[i - 1]) inp.value = values[i - 1];
       row.appendChild(inp);
+      /* زر حذف هذا النزيل — متاح ما دام هناك أكثر من نزيل */
+      if (count > 1) {
+        const del = document.createElement("button");
+        del.type = "button";
+        del.className = "pn-del";
+        del.setAttribute("aria-label", "حذف النزيل " + GT_ORD[i - 1]);
+        del.title = "حذف النزيل " + GT_ORD[i - 1];
+        del.textContent = "✕";
+        del.addEventListener("click", () => {
+          const remaining = [...box.querySelectorAll("input")].map((el) => el.value);
+          remaining.splice(i - 1, 1); /* يحذف هذا النزيل بالذات ويرقّم الباقي من جديد */
+          const hg = $("hGuests");
+          if (hg) hg.value = String(Math.max(1, count - 1));
+          syncGuestInputs();
+          const inputs = [...box.querySelectorAll("input")];
+          remaining.forEach((v, j) => { if (inputs[j]) inputs[j].value = v; });
+        });
+        row.appendChild(del);
+      }
       box.appendChild(row);
     }
-    while (box.children.length > count) box.removeChild(box.lastElementChild);
     if (hotSel) {
       hotSel.guests = count;
       const bsum = $("hotel-booking");
@@ -3324,6 +3345,16 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
   $("hGuests").addEventListener("input", syncGuestInputs);
+  /* زر ＋ إضافة نزيل — يزيد العدد حتى 9 ويركّز على الخانة الجديدة */
+  $("guestAddBtn").addEventListener("click", () => {
+    const hg = $("hGuests");
+    const count = Math.max(1, Math.min(9, parseInt((hg ? hg.value : "1") || "1", 10) || 1));
+    if (count >= 9) { toast("⚠️ الحد الأقصى 9 نزلاء"); return; }
+    if (hg) hg.value = String(count + 1);
+    syncGuestInputs();
+    const el = document.getElementById("hotelGuest" + (count + 1));
+    if (el) { el.focus(); el.scrollIntoView({ behavior: "smooth", block: "center" }); }
+  });
   syncGuestInputs();
 
   function fillHotelVoucher() {
