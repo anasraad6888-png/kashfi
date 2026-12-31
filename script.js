@@ -3587,6 +3587,8 @@ $("regenInvNoBtn").addEventListener("click", () => {
 
 $("genInvoiceBtn").addEventListener("click", () => {
   ensureInvoiceDefaults();
+  setSignatureImage();
+  setLogoImage();
   const buyer = ($("invBuyer").value || "").trim();
   const items = readInvItems().filter((it) => it.desc && it.price > 0);
   if (!items.length) { toast("⚠️ أضف بنداً واحداً على الأقل (بيان وسعر)"); return; }
@@ -3618,10 +3620,32 @@ $("genInvoiceBtn").addEventListener("click", () => {
 
 $("printInvoiceBtn").addEventListener("click", () => {
   if ($("invoice-preview").hidden) { toast("⚠️ أنشئ الفاتورة أولاً"); return; }
+  setSignatureImage();
+  setLogoImage();
   document.body.classList.add("printing-invoice");
   window.print();
-  setTimeout(() => document.body.classList.remove("printing-invoice"), 500);
+  window.addEventListener("afterprint", () => {
+    document.body.classList.remove("printing-invoice");
+  }, { once: true });
 });
+
+/* تعيين صورة التوقيع من Base64 المضمن - لا تعيد التعيين إذا كانت data URL بالفعل */
+function setSignatureImage() {
+  const sigImg = $("#signatureImg");
+  if (sigImg && !sigImg.src.startsWith("data:")) {
+    // The constant is no longer in HTML; image src is already set in HTML
+    console.log("Signature image already set in HTML");
+  }
+}
+
+/* تعيين صورة الشعار من Base64 المضمن - لا تعيد التعيين إذا كانت data URL بالفعل */
+function setLogoImage() {
+  const logoImg = $("#logoImg");
+  if (logoImg && !logoImg.src.startsWith("data:")) {
+    // The constant is no longer in HTML; image src is already set in HTML
+    console.log("Logo image already set in HTML");
+  }
+}
 
 /* دالة مساعدة لالتقاط نسخة مضغوطة للطباعة/PDF */
 async function captureInvoiceForPrint() {
@@ -3634,55 +3658,47 @@ async function captureInvoiceForPrint() {
   clone.style.padding = "36pt 34pt 40pt";
   document.body.appendChild(clone);
 
-  const idBlocks = Array.from(clone.querySelectorAll(".inv-id-block"));
-  if (idBlocks.length >= 2) {
-    idBlocks[0].style.display = "flex";
-    idBlocks[0].style.flexDirection = "row";
-    idBlocks[0].style.flexWrap = "wrap";
-    idBlocks[0].style.justifyContent = "center";
-    idBlocks[0].style.gap = "20pt";
-    idBlocks[0].style.width = "100%";
-    idBlocks[0].style.marginBottom = "12pt";
-
-    idBlocks[1].style.display = "flex";
-    idBlocks[1].style.flexDirection = "column";
-    idBlocks[1].style.flex = "1";
-    idBlocks[1].style.minWidth = "240pt";
-    idBlocks[1].style.marginBottom = "0";
-    while (idBlocks[1].firstChild) {
-      idBlocks[0].appendChild(idBlocks[1].firstChild);
-    }
-    idBlocks[1].remove();
-
-    clone.querySelectorAll(".inv-id-slot").forEach((slot) => {
-      slot.style.maxWidth = "240pt";
-      slot.style.width = "240pt";
-      slot.style.marginBottom = "0";
-      slot.style.flex = "1";
-    });
-    clone.querySelectorAll(".inv-id-label").forEach((label) => {
-      label.style.width = "100%";
-      label.style.textAlign = "center";
-      label.style.marginBottom = "4pt";
-    });
-  } else if (idBlocks.length === 1) {
-    idBlocks[0].style.marginBottom = "12pt";
-    clone.querySelectorAll(".inv-id-slot").forEach((slot) => {
-      slot.style.maxWidth = "280pt";
-      slot.style.marginBottom = "6pt";
-    });
-  }
-
+  // تطبيق التنسيقات للطباعة/PDF
   clone.querySelectorAll(".inv-top").forEach(el => el.style.marginBottom = "16pt");
   clone.querySelectorAll(".inv-meta-row").forEach(el => { el.style.padding = "6pt 8pt"; el.style.fontSize = "8.5pt"; });
   clone.querySelectorAll(".inv-table th, .inv-table td").forEach(el => { el.style.padding = "6pt 4pt"; el.style.fontSize = "9pt"; });
   clone.querySelectorAll(".inv-sum-row").forEach(el => { el.style.padding = "5pt 8pt"; el.style.fontSize = "9.5pt"; });
-  clone.querySelectorAll(".inv-stamp").forEach(el => { el.style.width = "120pt"; el.style.height = "85pt"; });
-  clone.querySelectorAll(".inv-stamp img").forEach(el => { el.style.width = "36pt"; el.style.height = "36pt"; });
-  clone.querySelectorAll(".inv-stamp span").forEach(el => { el.style.fontSize = "7.5pt"; el.style.maxWidth = "85pt"; });
+  
   clone.querySelectorAll(".inv-thanks").forEach(el => { el.style.marginTop = "12pt"; el.style.paddingTop = "8pt"; });
 
-  await new Promise((r) => setTimeout(r, 150));
+  // تحويل جميع الصور في النسخة إلى Data URLs لتجنب CORS tainting
+  const images = clone.querySelectorAll("img");
+  await Promise.all(Array.from(images).map(async (img) => {
+    const src = img.src || img.getAttribute("src");
+    if (!src) return;
+    
+    // إذا كانت الصورة بالفعل data URL، نتجاهلها
+    if (src.startsWith("data:")) return;
+    
+    // للصور المحلية (blob:, file:, أو المسارات النسبية) نحولها لـ data URL
+    if (src.startsWith("blob:") || src.startsWith("file:") || src.startsWith("/") || src.startsWith("./") || src.startsWith("../")) {
+      try {
+        const dataUrl = await loadImageAsDataURL(src);
+        img.src = dataUrl;
+        img.removeAttribute("crossorigin");
+      } catch (e) {
+        console.warn("Failed to convert image to data URL:", src, e);
+      }
+    } else if (!img.complete) {
+      // انتظار تحميل الصور العادية
+      await new Promise(resolve => {
+        img.onload = resolve;
+        img.onerror = resolve;
+      });
+    }
+  }));
+  
+  // انتظار تحميل الخطوط قبل الالتقاط (مهم للنصوص العربية)
+  if (document.fonts && document.fonts.ready) {
+    await document.fonts.ready;
+  }
+  // انتظار إضافي لضمان تطبيق الخطوط
+  await new Promise((r) => setTimeout(r, 200));
   const canvas = await html2canvas(clone, { scale: 2, backgroundColor: "#ffffff", useCORS: true, logging: false });
   document.body.removeChild(clone);
   return canvas;
@@ -3690,34 +3706,55 @@ async function captureInvoiceForPrint() {
 
 $("pdfInvoiceBtn").addEventListener("click", async () => {
   if ($("invoice-preview").hidden) { toast("⚠️ أنشئ الفاتورة أولاً"); return; }
+  
   try {
     toast("⏳ جارٍ تجهيز PDF…");
+    
+    // إضافة كلاس للطباعة
+    document.body.classList.add("printing-invoice");
+    
+    // انتظار تطبيق التنسيقات
+    await new Promise((r) => setTimeout(r, 100));
+    
+    // التقاط صورة الفاتورة
     const canvas = await captureInvoiceForPrint();
-
+    
+    // إنشاء PDF باستخدام jsPDF
     const { jsPDF } = window.jspdf;
-    const pdf = new jsPDF({ orientation: "portrait", unit: "pt", format: "a4" });
-    const img = canvas.toDataURL("image/jpeg", 0.95);
-
-    const imgW = 595.28;
-    const imgH = (canvas.height * imgW) / canvas.width;
-    const pageH = 841.89;
-
-    if (imgH <= pageH + 1) {
-      pdf.addImage(img, "JPEG", 0, 0, imgW, imgH);
-    } else {
-      let y = 0;
-      while (y < imgH) {
-        if (y > 0) pdf.addPage();
-        pdf.addImage(img, "JPEG", 0, -y, imgW, imgH);
-        y += pageH;
-      }
-    }
-
-    pdf.save(`فاتورة ${($("invNo").value || "000000").replace(/[\\/:*?"<>|]/g, "-")}.pdf`);
+    const pdf = new jsPDF("p", "mm", "a4");
+    
+    // تحويل الكانفاس إلى صورة
+    const imgData = canvas.toDataURL("image/jpeg", 0.95);
+    
+    // أبعاد A4 بالملم
+    const pageW = 210;
+    const pageH = 297;
+    
+    // حساب النسبة لتوسيط الصورة في صفحة A4 واحدة
+    const imgW = canvas.width;
+    const imgH = canvas.height;
+    const ratio = Math.min(pageW / imgW, pageH / imgH);
+    const scaledW = imgW * ratio;
+    const scaledH = imgH * ratio;
+    
+    // توسيط أفقياً
+    const x = (pageW - scaledW) / 2;
+    const y = (pageH - scaledH) / 2;
+    
+    // إضافة الصورة للـ PDF
+    pdf.addImage(imgData, "JPEG", x, y, scaledW, scaledH);
+    
+    // حفظ الـ PDF
+    const holder = ($("invBuyer").value || "").trim();
+    const filename = holder ? `فاتورة_${holder}.pdf` : "فاتورة.pdf";
+    pdf.save(filename);
+    
     toast("✅ تم تنزيل الفاتورة PDF");
   } catch (err) {
-    console.error(err);
+    console.error("PDF Error:", err);
     toast("⚠️ تعذر إنشاء PDF — حاول مجدداً");
+  } finally {
+    document.body.classList.remove("printing-invoice");
   }
 });
 
@@ -3774,8 +3811,8 @@ handleIdImageUpload(
 );
 
 initDefaultInvoiceItems();
-
-;
+setSignatureImage();
+setLogoImage();
 
 /* شارة الإصدار — دليل مرئي أن النسخة الجديدة تعمل فعلاً: إن رأيت "مفعّل ✓"
    فالصفحة تعمل بآخر كود (إصلاح التفاف العنوان والتمدد)؛ إن اختفت العلامة

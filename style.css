@@ -1660,7 +1660,7 @@ tfoot td { padding: 12px 10px; background: var(--primary-light); font-weight: 80
   background: #111; color: #fff;
   font-size: 16pt; font-weight: 900;
   padding: 8pt 28pt; border-radius: 999pt;
-  letter-spacing: .5pt; min-width: 110pt; text-align: center;
+  letter-spacing: normal; min-width: 110pt; text-align: center;
 }
 .inv-meta {
   direction: rtl;
@@ -1701,7 +1701,7 @@ tfoot td { padding: 12px 10px; background: var(--primary-light); font-weight: 80
   width: 240pt;
   margin-top: 0;
   margin-left: 0;
-  margin-right: auto;
+  margin-right: 0;
   border: 1pt solid #111;
   border-top: none;
 }
@@ -1716,34 +1716,39 @@ tfoot td { padding: 12px 10px; background: var(--primary-light); font-weight: 80
 }
 .inv-sum-row.inv-sum-grand b { color: #fff; }
 
-/* صف الإجماليات + الختم جنباً إلى جنب */
-.inv-summary-row {
+/* حاوية الإجماليات والختم — جنباً إلى جنب (خارج @media print لتطابق المعاينة والطباعة) */
+.inv-summary-stamp-row {
   display: flex;
-  justify-content: flex-end;
+  flex-direction: row;
+  direction: rtl;
   align-items: flex-start;
-  gap: 20pt;
-  margin-top: 4pt;
+  gap: 0;
 }
 
-/* حاوية الجدول + الختم — لتحديد سياق التموضع المطلق */
-.inv-table-stamp-container {
-  position: relative;
-  width: 100%;
-}
-
-/* الختم — موضع مطلق في الجانب الأيمن (تحت عمودي "م" و "البيان") */
+/* الختم — بجانب الإجماليات، تحت عمود البيان */
 .inv-stamp-wrapper {
-  position: absolute;
-  top: 100%; /* مباشرة تحت الجدول */
-  right: 20pt; /* إزاحة لل右侧 (كان 34pt، الآن 20pt = أكثر لليمين) */
-  margin-top: 4pt; /* إزاحة للأسفل (كان -12pt، الآن 4pt = أكثر للأسفل) */
-  z-index: 10;
-  pointer-events: none;
+  order: 1;
+  flex: 1;
+  display: flex;
+  justify-content: center;
+  margin-top: 4pt;
+  min-width: 0;
 }
 
-/* الختم نفسه */
-.inv-stamp-wrapper .inv-stamp {
-  transform: rotate(-6deg) translateX(-60pt);
+/* صورة الختم — تظهر بحجم مناسب في المعاينة والطباعة */
+.inv-stamp-img {
+  display: block;
+  width: 120pt;
+  height: auto;
+  max-height: 80pt;
+  object-fit: contain;
+}
+
+/* الإجماليات — يأتي بعد الختم في RTL (أي يسار الختم) */
+.inv-summary {
+  order: 2;
+  flex: 0 0 240pt;
+  margin: 0;
 }
 
 .inv-stamp {
@@ -1752,7 +1757,7 @@ tfoot td { padding: 12px 10px; background: var(--primary-light); font-weight: 80
   border-radius: 50% / 42%;
   display: flex; flex-direction: column;
   align-items: center; justify-content: center; gap: 6pt;
-  transform: rotate(-6deg) translateX(-60pt);
+  transform: rotate(-6deg);
   background: 
     radial-gradient(ellipse at center, rgba(255,255,255,0) 40%, rgba(0,0,0,.03) 100%),
     #fff;
@@ -1788,7 +1793,7 @@ tfoot td { padding: 12px 10px; background: var(--primary-light); font-weight: 80
 .inv-thanks {
   font-family: "Cairo", sans-serif;
   font-size: 22pt; font-weight: 900;
-  color: #111; letter-spacing: .2pt;
+  color: #111; letter-spacing: normal;
   padding-top: 24pt;
   padding-bottom: 10pt;
   text-align: center;
@@ -1936,5 +1941,52 @@ tfoot td { padding: 12px 10px; background: var(--primary-light); font-weight: 80
   body.printing-invoice .inv-stamp span {
     font-size: 7.5pt !important;
     max-width: 85pt !important;
+  }
+  body.printing-invoice .inv-summary-stamp-row {
+    display: flex !important;
+    justify-content: flex-start !important; /* في RTL: كلاهما على اليمين (البداية) */
+    align-items: flex-start !important;
+    gap: 20pt !important;
+  }
+  body.printing-invoice .inv-stamp-wrapper {
+    position: static !important;
+    display: flex !important;
+    justify-content: center !important; /* توسيط الختم في مساحته */
+    margin-top: 0 !important;
+    padding-right: 0 !important;
+    pointer-events: none !important;
+  }
+  body.printing-invoice .inv-summary {
+    order: 2 !important;
+    flex: 0 0 240pt !important;
+    margin: 0 !important;
+  }
+  body.printing-invoice .inv-summary-stamp-row {
+    display: flex !important;
+    flex-direction: row !important;
+    direction: rtl !important;
+    align-items: flex-start !important;
+    gap: 20pt !important;
+    justify-content: flex-end !important; /* في RTL: كلاهما على اليمين (البداية) */
+  }
+  body.printing-invoice .inv-logo {
+    width: 48pt !important;
+    height: 48pt !important;
+    object-fit: contain !important;
+    display: block !important;
+  }
+}
+
+@page invoice {
+  size: A4;
+  margin: 0;
+}
+
+@media print {
+  body.printing-invoice .inv-sheet {
+    min-height: 0 !important;
+    height: auto !important;
+    page: invoice;
+    break-inside: avoid;
   }
 }
