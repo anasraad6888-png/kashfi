@@ -1990,3 +1990,19 @@ tfoot td { padding: 12px 10px; background: var(--primary-light); font-weight: 80
     break-inside: avoid;
   }
 }
+
+/* ===== إضافات السحب والإفلات للبطاقة ===== */
+.inv-id-slot {
+  cursor: pointer;
+}
+
+.inv-id-slot.drag-over {
+  border-color: #2f6f5e;
+  background: #eaf4f0;
+}
+
+/* للصندوق العلوي في نموذج الرفع */
+.inv-upload.drag-over {
+  border-color: #2f6f5e;
+  background: #eaf4f0;
+}

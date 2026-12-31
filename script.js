@@ -3745,8 +3745,8 @@ $("pdfInvoiceBtn").addEventListener("click", async () => {
     pdf.addImage(imgData, "JPEG", x, y, scaledW, scaledH);
     
     // حفظ الـ PDF
-    const holder = ($("invBuyer").value || "").trim();
-    const filename = holder ? `فاتورة_${holder}.pdf` : "فاتورة.pdf";
+    const invoiceNo = ($("pv-invNo").textContent || "").trim();
+    const filename = invoiceNo ? `فاتورة_${invoiceNo}.pdf` : "فاتورة.pdf";
     pdf.save(filename);
     
     toast("✅ تم تنزيل الفاتورة PDF");
@@ -3769,14 +3769,11 @@ function handleIdImageUpload(inputId, previewImgId, slotId, hintId, sheetImgId, 
 
   if (!input) return;
 
-  input.addEventListener("change", (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    if (!file.type.startsWith("image/")) {
+  /* دالة موحدة لمعالجة وعرض الصورة */
+  function setImage(file) {
+    if (!file || !file.type.startsWith("image/")) {
       toast("⚠️ الرجاء اختيار ملف صورة");
-      input.value = "";
-      return;
+      return false;
     }
 
     const reader = new FileReader();
@@ -3798,6 +3795,78 @@ function handleIdImageUpload(inputId, previewImgId, slotId, hintId, sheetImgId, 
       toast("✅ تم رفع الصورة");
     };
     reader.readAsDataURL(file);
+    return true;
+  }
+
+  /* 1) اختيار بالضغط على input المخفي */
+  input.addEventListener("change", (e) => {
+    const file = e.target.files?.[0];
+    if (setImage(file)) input.value = "";
+  });
+
+  /* 2) السحب والإفلات والضغط على الـ label و الـ slot */
+  const frontLabel = document.querySelector('label[for="invIdFront"]');
+  const backLabel = document.querySelector('label[for="invIdBack"]');
+  const frontSlot = document.getElementById("slotIdFront");
+  const backSlot = document.getElementById("slotIdBack");
+
+  const targets = [
+    { el: frontLabel, inputId: "invIdFront", slotId: "slotIdFront" },
+    { el: backLabel, inputId: "invIdBack", slotId: "slotIdBack" },
+    { el: document.getElementById("slotIdFront"), inputId: "invIdFront", slotId: "slotIdFront" },
+    { el: document.getElementById("slotIdBack"), inputId: "invIdBack", slotId: "slotIdBack" }
+  ];
+
+  targets.forEach(({ el, inputId, slotId }) => {
+    if (!el) return;
+
+    // Drag & Drop
+    el.addEventListener("dragenter", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      e.currentTarget.classList.add("drag-over");
+    });
+    el.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      e.currentTarget.classList.add("drag-over");
+    });
+    el.addEventListener("dragleave", (e) => {
+      if (!e.currentTarget.contains(e.relatedTarget)) {
+        e.currentTarget.classList.remove("drag-over");
+      }
+    });
+    el.addEventListener("drop", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      e.currentTarget.classList.remove("drag-over");
+      const file = e.dataTransfer.files?.[0];
+      if (file) {
+        const inp = $(inputId);
+        if (inp) {
+          const dt = new DataTransfer();
+          dt.items.add(file);
+          inp.files = dt.files;
+        }
+        // لا ننادِ setImage هنا مباشرة لأن input change سيتولى الأمر
+      }
+    });
+
+    // الضغط على العنصر يفتح input المخفي
+    el.addEventListener("click", (e) => {
+      if (e.target.tagName === "INPUT") return;
+      $(inputId)?.click();
+    });
+  });
+
+  // منع فتح الصورة في المتصفح عند الإفلات خارج الصناديق
+  window.addEventListener("dragover", (e) => e.preventDefault());
+  window.addEventListener("drop", (e) => e.preventDefault());
+
+  // معالجة التغيير التقليدي في input
+  input.addEventListener("change", (e) => {
+    const file = e.target.files?.[0];
+    if (setImage(file)) input.value = "";
   });
 }
 
