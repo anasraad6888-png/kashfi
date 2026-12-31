@@ -3890,7 +3890,9 @@ window.addEventListener("drop", (e) => e.preventDefault());
 
 handleIdImageUpload(
   "invIdFront", "invIdFrontPrev", "slotIdFront", "invIdFrontHint",
-  "sheetIdFront", "phIdFront",
+  "sheetIdFront", "phIdFront"
+);
+handleIdImageUpload(
   "invIdBack", "invIdBackPrev", "slotIdBack", "invIdBackHint",
   "sheetIdBack", "phIdBack"
 );
