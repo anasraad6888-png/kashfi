@@ -3759,18 +3759,31 @@ $("pdfInvoiceBtn").addEventListener("click", async () => {
 });
 
 /* ===== معالجة رفع صور الهوية (وجه + ظهر) في الفاتورة ===== */
-function handleIdImageUpload(inputId, previewImgId, slotId, hintId, sheetImgId, phId) {
-  const input = $(inputId);
-  const previewImg = $(previewImgId);
-  const hint = $(hintId);
-  const slot = $(slotId);
-  const sheetImg = $(sheetImgId);
-  const ph = $(phId);
+function handleIdImageUpload(
+  inputIdFront, previewImgIdFront, slotIdFront, hintIdFront, sheetImgIdFront, phIdFront,
+  inputIdBack, previewImgIdBack, slotIdBack, hintIdBack, sheetImgIdBack, phIdBack
+) {
+  // إعداد المتغيرات للوجه
+  const inputFront = $(inputIdFront);
+  const previewImgFront = $(previewImgIdFront);
+  const hintFront = $(hintIdFront);
+  const slotFront = $(slotIdFront);
+  const sheetImgFront = $(sheetImgIdFront);
+  const phFront = $(phIdFront);
 
-  if (!input) return;
+  // إعداد المتغيرات للظهر
+  const inputBack = $(inputIdBack);
+  const previewImgBack = $(previewImgIdBack);
+  const hintBack = $(hintIdBack);
+  const slotBack = $(slotIdBack);
+  const sheetImgBack = $(sheetImgIdBack);
+  const phBack = $(phIdBack);
+
+  // التحقق من وجود العناصر
+  if (!inputFront && !inputBack) return;
 
   /* دالة موحدة لمعالجة وعرض الصورة */
-  function setImage(file) {
+  function setImage(file, side) {
     if (!file || !file.type.startsWith("image/")) {
       toast("⚠️ الرجاء اختيار ملف صورة");
       return false;
@@ -3779,19 +3792,31 @@ function handleIdImageUpload(inputId, previewImgId, slotId, hintId, sheetImgId, 
     const reader = new FileReader();
     reader.onload = (evt) => {
       const dataUrl = evt.target.result;
-      if (previewImg) {
-        previewImg.src = dataUrl;
-        previewImg.hidden = false;
+      if (side === 'front') {
+        if (previewImgFront) {
+          previewImgFront.src = dataUrl;
+          previewImgFront.hidden = false;
+        }
+        if (hintFront) hintFront.textContent = "تم رفع الصورة ✓";
+        if (sheetImgFront) {
+          sheetImgFront.src = dataUrl;
+          sheetImgFront.hidden = false;
+        }
+        if (phFront) phFront.style.display = "none";
+        if (slotFront) slotFront.classList.add("has-image");
+      } else {
+        if (previewImgBack) {
+          previewImgBack.src = dataUrl;
+          previewImgBack.hidden = false;
+        }
+        if (hintBack) hintBack.textContent = "تم رفع الصورة ✓";
+        if (sheetImgBack) {
+          sheetImgBack.src = dataUrl;
+          sheetImgBack.hidden = false;
+        }
+        if (phBack) phBack.style.display = "none";
+        if (slotBack) slotBack.classList.add("has-image");
       }
-      if (hint) hint.textContent = "تم رفع الصورة ✓";
-
-      if (sheetImg) {
-        sheetImg.src = dataUrl;
-        sheetImg.hidden = false;
-      }
-      if (ph) ph.style.display = "none";
-      if (slot) slot.classList.add("has-image");
-
       toast("✅ تم رفع الصورة");
     };
     reader.readAsDataURL(file);
@@ -3807,8 +3832,8 @@ function bindInputChange(inpId) {
       if (setImage(file)) inp.value = "";
     });
   }
-bindInputChange("invIdFront");
-bindInputChange("invIdBack");
+bindInputChange("invIdFront", "front");
+bindInputChange("invIdBack", "back");
 
 /* 2) السحب والإفلات والضغط على الـ label والـ slot */
 const frontLabel = document.querySelector('label[for="invIdFront"]');
@@ -3857,18 +3882,15 @@ targets.forEach(({ el, inputId, slotId, isLabel }) => {
       $(slotId)?.click();
     });
   });
-});
+}
 
 // منع فتح الصورة في المتصفح عند الإفلات خارج الصناديق (مرة واحدة فقط)
 window.addEventListener("dragover", (e) => e.preventDefault());
 window.addEventListener("drop", (e) => e.preventDefault());
-}
 
 handleIdImageUpload(
   "invIdFront", "invIdFrontPrev", "slotIdFront", "invIdFrontHint",
-  "sheetIdFront", "phIdFront"
-);
-handleIdImageUpload(
+  "sheetIdFront", "phIdFront",
   "invIdBack", "invIdBackPrev", "slotIdBack", "invIdBackHint",
   "sheetIdBack", "phIdBack"
 );
