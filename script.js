@@ -3704,6 +3704,39 @@ async function captureInvoiceForPrint() {
   return canvas;
 }
 
+/* ===== دالة حفظ PDF مع البيانات الوصفية (البيانات الوصفية) ===== */
+function saveInvoiceWithMetadata(pdf, filename) {
+  const company = "VIA TRAVEL & TOURISM";
+  pdf.setProperties({
+    title: `${company} - Invoice`,
+    author: company,
+    subject: "Official Travel Invoice",
+    creator: company,
+    keywords: "VIA, Travel, Tourism, Invoice",
+  });
+
+  const out = pdf.output();
+  const extra = `/Company (${company})\n/Copyright (${company})\n`;
+  const at = out.indexOf("/CreationDate (");
+  const xref = out.lastIndexOf("\nxref\n") + 1;
+  const table = out.slice(xref)
+    .replace(/(\d{10}) 00000 n/g, (m, n) =>
+      Number(n) > at
+        ? String(Number(n) + extra.length).padStart(10, "0") + " 00000 n"
+        : m)
+    .replace(/startxref\n\d+/, `startxref\n${xref + extra.length}`);
+  const fixed = out.slice(0, at) + extra + out.slice(at, xref) + table;
+
+  const bytes = Uint8Array.from(fixed, (c) => c.charCodeAt(0) & 0xff);
+  const url = URL.createObjectURL(new Blob([bytes], { type: "application/pdf" }));
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+/* ===== زر تنزيل PDF ===== */
 $("pdfInvoiceBtn").addEventListener("click", async () => {
   if ($("invoice-preview").hidden) { toast("⚠️ أنشئ الفاتورة أولاً"); return; }
   
@@ -3744,10 +3777,10 @@ $("pdfInvoiceBtn").addEventListener("click", async () => {
     // إضافة الصورة للـ PDF
     pdf.addImage(imgData, "JPEG", x, y, scaledW, scaledH);
     
-    // حفظ الـ PDF
+        // حفظ الـ PDF مع البيانات الوصفية
     const invoiceNo = ($("pv-invNo").textContent || "").trim();
     const filename = invoiceNo ? `فاتورة_${invoiceNo}.pdf` : "فاتورة.pdf";
-    pdf.save(filename);
+    saveInvoiceWithMetadata(pdf, filename);
     
     toast("✅ تم تنزيل الفاتورة PDF");
   } catch (err) {
