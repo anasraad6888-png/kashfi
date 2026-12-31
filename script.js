@@ -3499,7 +3499,283 @@ document.addEventListener("DOMContentLoaded", () => {
     if (b) b.textContent = "نسخة القالب v4 — إصلاح الالتفاف مفعّل ✓";
     console.log("[kashfi] hotel voucher template v4 — wrapLines active");
   })();
+})
+
+/* ═══════════════════════════════════════════════════════════════
+   تبويب الفاتورة (نموذج فيا / FORM.jpg)
+   ═══════════════════════════════════════════════════════════════ */
+/* دوال مساعدة للفاتورة */
+function genInvNo() {
+  return String(Math.floor(Math.random() * 1000000)).padStart(6, "0");
+}
+function fmtInvDate(iso) {
+  if (!iso) return "";
+  const [y, m, d] = iso.split("-");
+  return d + "/" + m + "/" + y;
+}
+function ensureInvoiceDefaults() {
+  const no = $("invNo"), dt = $("invDate");
+  if (!no || !dt) return;
+  if (!no.value) no.value = genInvNo();
+  if (!getDateField("invDate")) setDateField("invDate", toYmd(new Date()));
+}
+
+function invFmt(n) {
+  return Number(n || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+function readInvItems() {
+  return [...document.querySelectorAll("#invItems [data-inv-item]")].map((row) => ({
+    desc: (row.querySelector(".inv-desc").value || "").trim(),
+    qty: Math.max(1, Number(row.querySelector(".inv-qty").value) || 1),
+    price: Math.max(0, Number(row.querySelector(".inv-price").value) || 0),
+  }));
+}
+function addInvItemRow(desc = "", qty = 1, price = "") {
+  const row = document.createElement("div");
+  row.className = "inv-item-row";
+  row.dataset.invItem = "";
+  row.innerHTML = `
+    <input type="text" class="inv-desc" placeholder="البيان — مثال: خدمة حجز فندقي" autocomplete="off" value="${escapeHtml(desc)}">
+    <input type="number" class="inv-qty" min="1" value="${qty}" aria-label="الكمية" title="الكمية">
+    <input type="number" class="inv-price" min="0" step="0.01" placeholder="سعر الوحدة" aria-label="سعر الوحدة" title="سعر الوحدة" value="${price}">
+    <button type="button" class="inv-remove" aria-label="حذف البند" title="حذف">✖</button>`;
+  $("invItems").appendChild(row);
+}
+
+/* توليد سعر عشوائي بين 100.00 و 900.00 بمضاعفات 10 (المرتبة الثالثة صفر) */
+function randomInvPrice() {
+  const price = Math.floor(Math.random() * 81) * 10 + 100;
+  return price.toFixed(2);
+}
+
+/* إضافة بنود الفاتورة الافتراضية */
+function initDefaultInvoiceItems() {
+  const itemsContainer = $("invItems");
+  if (!itemsContainer) return;
+
+  const hasRealItems = [...itemsContainer.querySelectorAll("[data-inv-item]")].some((row) => {
+    const desc = (row.querySelector(".inv-desc")?.value || "").trim();
+    const price = Number(row.querySelector(".inv-price")?.value) || 0;
+    return desc !== "" || price > 0;
+  });
+
+  if (hasRealItems) return;
+
+  itemsContainer.innerHTML = "";
+  addInvItemRow("خدمة حجز تذاكر سفر", 1, randomInvPrice());
+  addInvItemRow("خدمة حجز فندقي", 1, randomInvPrice());
+}
+
+$("invAddItem").addEventListener("click", () => addInvItemRow());
+$("invItems").addEventListener("click", (e) => {
+  const btn = e.target.closest(".inv-remove");
+  if (!btn) return;
+  const rows = document.querySelectorAll("#invItems [data-inv-item]");
+  if (rows.length <= 1) {
+    const row = rows[0];
+    row.querySelector(".inv-desc").value = "";
+    row.querySelector(".inv-qty").value = "1";
+    row.querySelector(".inv-price").value = "";
+    return;
+  }
+  btn.closest("[data-inv-item]").remove();
 });
+$("regenInvNoBtn").addEventListener("click", () => {
+  $("invNo").value = genInvNo();
+  toast("🎲 تم توليد رقم فاتورة جديد");
+});
+
+$("genInvoiceBtn").addEventListener("click", () => {
+  ensureInvoiceDefaults();
+  const buyer = ($("invBuyer").value || "").trim();
+  const items = readInvItems().filter((it) => it.desc && it.price > 0);
+  if (!items.length) { toast("⚠️ أضف بنداً واحداً على الأقل (بيان وسعر)"); return; }
+  const sub = items.reduce((s, it) => s + it.qty * it.price, 0);
+  const disc = Math.max(0, Number($("invDiscount").value) || 0);
+  const total = Math.max(0, sub - disc);
+  $("pv-invNo").textContent = $("invNo").value;
+  $("pv-invDate").textContent = fmtInvDate(getDateField("invDate") || toYmd(new Date()));
+  $("pv-buyer").textContent = buyer;
+  const buyerRow = $("pv-buyer-row");
+  if (buyerRow) {
+    buyerRow.style.display = buyer ? "" : "none";
+  }
+  $("pv-items").innerHTML = items.map((it, i) => `
+    <tr>
+      <td class="c-n">${i + 1}</td>
+      <td class="c-desc">${escapeHtml(it.desc)}</td>
+      <td class="c-qty">${it.qty}</td>
+      <td class="c-price">${invFmt(it.price)}</td>
+      <td class="c-amt">${invFmt(it.qty * it.price)}</td>
+    </tr>`).join("");
+  $("pv-sub").textContent = invFmt(sub);
+  $("pv-disc").textContent = invFmt(disc);
+  $("pv-total").textContent = invFmt(total);
+  $("invoice-preview").hidden = false;
+  $("invoice-preview").scrollIntoView({ behavior: "smooth", block: "start" });
+  toast("✅ تم إنشاء الفاتورة");
+});
+
+$("printInvoiceBtn").addEventListener("click", () => {
+  if ($("invoice-preview").hidden) { toast("⚠️ أنشئ الفاتورة أولاً"); return; }
+  document.body.classList.add("printing-invoice");
+  window.print();
+  setTimeout(() => document.body.classList.remove("printing-invoice"), 500);
+});
+
+/* دالة مساعدة لالتقاط نسخة مضغوطة للطباعة/PDF */
+async function captureInvoiceForPrint() {
+  const sheet = $("invSheet");
+  const clone = sheet.cloneNode(true);
+  clone.style.position = "absolute";
+  clone.style.left = "-9999px";
+  clone.style.top = "0";
+  clone.style.minHeight = "auto";
+  clone.style.padding = "36pt 34pt 40pt";
+  document.body.appendChild(clone);
+
+  const idBlocks = Array.from(clone.querySelectorAll(".inv-id-block"));
+  if (idBlocks.length >= 2) {
+    idBlocks[0].style.display = "flex";
+    idBlocks[0].style.flexDirection = "row";
+    idBlocks[0].style.flexWrap = "wrap";
+    idBlocks[0].style.justifyContent = "center";
+    idBlocks[0].style.gap = "20pt";
+    idBlocks[0].style.width = "100%";
+    idBlocks[0].style.marginBottom = "12pt";
+
+    idBlocks[1].style.display = "flex";
+    idBlocks[1].style.flexDirection = "column";
+    idBlocks[1].style.flex = "1";
+    idBlocks[1].style.minWidth = "240pt";
+    idBlocks[1].style.marginBottom = "0";
+    while (idBlocks[1].firstChild) {
+      idBlocks[0].appendChild(idBlocks[1].firstChild);
+    }
+    idBlocks[1].remove();
+
+    clone.querySelectorAll(".inv-id-slot").forEach((slot) => {
+      slot.style.maxWidth = "240pt";
+      slot.style.width = "240pt";
+      slot.style.marginBottom = "0";
+      slot.style.flex = "1";
+    });
+    clone.querySelectorAll(".inv-id-label").forEach((label) => {
+      label.style.width = "100%";
+      label.style.textAlign = "center";
+      label.style.marginBottom = "4pt";
+    });
+  } else if (idBlocks.length === 1) {
+    idBlocks[0].style.marginBottom = "12pt";
+    clone.querySelectorAll(".inv-id-slot").forEach((slot) => {
+      slot.style.maxWidth = "280pt";
+      slot.style.marginBottom = "6pt";
+    });
+  }
+
+  clone.querySelectorAll(".inv-top").forEach(el => el.style.marginBottom = "16pt");
+  clone.querySelectorAll(".inv-meta-row").forEach(el => { el.style.padding = "6pt 8pt"; el.style.fontSize = "8.5pt"; });
+  clone.querySelectorAll(".inv-table th, .inv-table td").forEach(el => { el.style.padding = "6pt 4pt"; el.style.fontSize = "9pt"; });
+  clone.querySelectorAll(".inv-sum-row").forEach(el => { el.style.padding = "5pt 8pt"; el.style.fontSize = "9.5pt"; });
+  clone.querySelectorAll(".inv-stamp").forEach(el => { el.style.width = "120pt"; el.style.height = "85pt"; });
+  clone.querySelectorAll(".inv-stamp img").forEach(el => { el.style.width = "36pt"; el.style.height = "36pt"; });
+  clone.querySelectorAll(".inv-stamp span").forEach(el => { el.style.fontSize = "7.5pt"; el.style.maxWidth = "85pt"; });
+  clone.querySelectorAll(".inv-thanks").forEach(el => { el.style.marginTop = "12pt"; el.style.paddingTop = "8pt"; });
+
+  await new Promise((r) => setTimeout(r, 150));
+  const canvas = await html2canvas(clone, { scale: 2, backgroundColor: "#ffffff", useCORS: true, logging: false });
+  document.body.removeChild(clone);
+  return canvas;
+}
+
+$("pdfInvoiceBtn").addEventListener("click", async () => {
+  if ($("invoice-preview").hidden) { toast("⚠️ أنشئ الفاتورة أولاً"); return; }
+  try {
+    toast("⏳ جارٍ تجهيز PDF…");
+    const canvas = await captureInvoiceForPrint();
+
+    const { jsPDF } = window.jspdf;
+    const pdf = new jsPDF({ orientation: "portrait", unit: "pt", format: "a4" });
+    const img = canvas.toDataURL("image/jpeg", 0.95);
+
+    const imgW = 595.28;
+    const imgH = (canvas.height * imgW) / canvas.width;
+    const pageH = 841.89;
+
+    if (imgH <= pageH + 1) {
+      pdf.addImage(img, "JPEG", 0, 0, imgW, imgH);
+    } else {
+      let y = 0;
+      while (y < imgH) {
+        if (y > 0) pdf.addPage();
+        pdf.addImage(img, "JPEG", 0, -y, imgW, imgH);
+        y += pageH;
+      }
+    }
+
+    pdf.save(`فاتورة ${($("invNo").value || "000000").replace(/[\\/:*?"<>|]/g, "-")}.pdf`);
+    toast("✅ تم تنزيل الفاتورة PDF");
+  } catch (err) {
+    console.error(err);
+    toast("⚠️ تعذر إنشاء PDF — حاول مجدداً");
+  }
+});
+
+/* ===== معالجة رفع صور الهوية (وجه + ظهر) في الفاتورة ===== */
+function handleIdImageUpload(inputId, previewImgId, slotId, hintId, sheetImgId, phId) {
+  const input = $(inputId);
+  const previewImg = $(previewImgId);
+  const hint = $(hintId);
+  const slot = $(slotId);
+  const sheetImg = $(sheetImgId);
+  const ph = $(phId);
+
+  if (!input) return;
+
+  input.addEventListener("change", (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (!file.type.startsWith("image/")) {
+      toast("⚠️ الرجاء اختيار ملف صورة");
+      input.value = "";
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = (evt) => {
+      const dataUrl = evt.target.result;
+      if (previewImg) {
+        previewImg.src = dataUrl;
+        previewImg.hidden = false;
+      }
+      if (hint) hint.textContent = "تم رفع الصورة ✓";
+
+      if (sheetImg) {
+        sheetImg.src = dataUrl;
+        sheetImg.hidden = false;
+      }
+      if (ph) ph.style.display = "none";
+      if (slot) slot.classList.add("has-image");
+
+      toast("✅ تم رفع الصورة");
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+handleIdImageUpload(
+  "invIdFront", "invIdFrontPrev", "slotIdFront", "invIdFrontHint",
+  "sheetIdFront", "phIdFront"
+);
+handleIdImageUpload(
+  "invIdBack", "invIdBackPrev", "slotIdBack", "invIdBackHint",
+  "sheetIdBack", "phIdBack"
+);
+
+initDefaultInvoiceItems();
+
+;
 
 /* شارة الإصدار — دليل مرئي أن النسخة الجديدة تعمل فعلاً: إن رأيت "مفعّل ✓"
    فالصفحة تعمل بآخر كود (إصلاح التفاف العنوان والتمدد)؛ إن اختفت العلامة

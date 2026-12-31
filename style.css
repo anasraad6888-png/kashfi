@@ -145,6 +145,7 @@ main.container { max-width: 1300px; }
   justify-content: center;
 }
 #tab-flights { max-width: 1100px; margin-inline: auto; }
+#tab-invoice { max-width: 1100px; margin-inline: auto; }
 
 #editor { flex: 1 1 380px; min-width: 320px; }
 .statement-paper { flex: 0 1 794px; min-width: 0; }
@@ -1490,4 +1491,450 @@ tfoot td { padding: 12px 10px; background: var(--primary-light); font-weight: 80
 .htl-footer .fr { float: none; }
 @media print {
   .htl-sheet { box-shadow: none; border: none; }
+}
+
+
+
+/* ===== كتل الهوية (وجه + ظهر) في صفحة الفاتورة A4 ===== */
+.inv-id-block {
+  flex: 0 0 auto;
+  margin-bottom: 18pt;
+}
+.inv-id-block:last-of-type {
+  margin-bottom: 24pt;
+}
+.inv-id-label {
+  font-size: 10pt;
+  font-weight: 800;
+  color: #333;
+  margin-bottom: 6pt;
+  text-align: center;
+  direction: rtl;
+}
+.inv-id-slot {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 85.6 / 54;
+  max-width: 320pt;
+  margin: 0 auto;
+  border: 2pt dashed #999;
+  border-radius: 12pt;
+  background: #fafafa;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+.inv-id-slot img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.inv-id-ph {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4pt;
+  color: #999;
+  text-align: center;
+  padding: 12pt;
+  pointer-events: none;
+}
+.inv-id-ph span {
+  font-size: 11pt;
+  font-weight: 700;
+  color: #666;
+}
+.inv-id-ph small {
+  font-size: 8pt;
+  color: #aaa;
+}
+.inv-id-slot.has-image .inv-id-ph {
+  display: none;
+}
+.inv-id-slot.has-image img {
+  display: block;
+}
+
+/* تنسيق أزرار رفع الصور في النموذج */
+.inv-upload-row {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.inv-upload {
+  position: relative;
+  flex: 1;
+  min-width: 200px;
+  max-width: 280px;
+  border: 2px dashed var(--border);
+  border-radius: 14px;
+  padding: 20px 16px;
+  text-align: center;
+  cursor: pointer;
+  transition: all .2s ease;
+  background: #fbfdfc;
+}
+.inv-upload:hover {
+  border-color: var(--primary);
+  background: var(--primary-light);
+}
+.inv-upload input[type="file"] {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+  z-index: 2;
+}
+.inv-upload-ico {
+  font-size: 2.2rem;
+  display: block;
+  margin-bottom: 8px;
+}
+.inv-upload-title {
+  display: block;
+  font-weight: 800;
+  font-size: 1rem;
+  color: var(--primary-dark);
+  margin-bottom: 4px;
+}
+.inv-upload-hint {
+  display: block;
+  font-size: .85rem;
+  color: var(--muted);
+}
+.inv-upload-prev {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 44px;
+  height: 28px;
+  object-fit: cover;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  box-shadow: 0 2px 6px rgba(0,0,0,.1);
+}
+
+/* ===== صفحة الفاتورة A4 (inv-sheet) ===== */
+.inv-sheet {
+  --inv-orange: #e07020;
+  --inv-ink: #111;
+  width: 595pt;
+  min-height: 842pt;
+  margin: 0 auto;
+  background: #fff;
+  color: var(--inv-ink);
+  font-family: "Cairo", "Tajawal", sans-serif;
+  padding: 36pt 34pt 40pt;
+  box-sizing: border-box;
+  border: 1.5pt solid #111;
+  border-radius: 18pt;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, .08);
+  display: flex;
+  flex-direction: column;
+}
+
+.inv-top {
+  direction: ltr;
+  display: grid;
+  grid-template-columns: 1.1fr auto 1.25fr;
+  gap: 14pt;
+  align-items: start;
+  margin-bottom: 28pt;
+}
+.inv-brand-block { text-align: center; padding-top: 2pt; direction: rtl; }
+.inv-logo {
+  width: 58pt; height: 58pt; object-fit: contain; display: block; margin: 0 auto 6pt;
+}
+.inv-co-ar {
+  font-size: 11pt; font-weight: 900; color: #111; line-height: 1.25; margin-bottom: 2pt;
+}
+.inv-co-en {
+  font-size: 7pt; font-weight: 800; letter-spacing: .4pt;
+  color: var(--inv-orange); line-height: 1.2;
+}
+.inv-title-pill {
+  justify-self: center; align-self: start; margin-top: 10pt;
+  background: #111; color: #fff;
+  font-size: 16pt; font-weight: 900;
+  padding: 8pt 28pt; border-radius: 999pt;
+  letter-spacing: .5pt; min-width: 110pt; text-align: center;
+}
+.inv-meta {
+  direction: rtl;
+  border: 1.25pt solid #111;
+  border-radius: 12pt;
+  padding: 10pt 12pt;
+  display: flex; flex-direction: column; gap: 7pt;
+  background: #fff;
+}
+.inv-meta-row {
+  display: flex; justify-content: space-between; align-items: baseline; gap: 10pt;
+  font-size: 9.5pt;
+}
+.inv-meta-row span { font-weight: 700; color: #222; white-space: nowrap; }
+.inv-meta-row b { font-weight: 800; color: #111; text-align: start; }
+
+.inv-table {
+  width: 100%; border-collapse: collapse; table-layout: fixed;
+  font-size: 10pt; margin-bottom: 0;
+}
+.inv-table thead th {
+  background: #111; color: #fff; font-weight: 800;
+  padding: 9pt 8pt; text-align: center; border: 1pt solid #111;
+}
+.inv-table .c-n { width: 36pt; }
+.inv-table .c-desc { width: auto; }
+.inv-table .c-qty { width: 58pt; }
+.inv-table .c-price { width: 88pt; }
+.inv-table .c-amt { width: 88pt; }
+.inv-table tbody td {
+  border: 1pt solid #c8c8c8; padding: 10pt 8pt; text-align: center;
+  font-weight: 600; vertical-align: middle; background: #fff;
+}
+.inv-table tbody td.c-desc { text-align: right; font-weight: 700; }
+
+.inv-summary {
+  direction: rtl;
+  width: 240pt;
+  margin-top: 0;
+  margin-left: 0;
+  margin-right: auto;
+  border: 1pt solid #111;
+  border-top: none;
+}
+.inv-sum-row {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 8pt 12pt; font-size: 10pt; font-weight: 700;
+  border-bottom: 1pt solid #d0d0d0; background: #fff;
+}
+.inv-sum-row:last-child { border-bottom: none; }
+.inv-sum-row.inv-sum-grand {
+  background: #111; color: #fff; font-size: 11pt; font-weight: 900;
+}
+.inv-sum-row.inv-sum-grand b { color: #fff; }
+
+/* صف الإجماليات + الختم جنباً إلى جنب */
+.inv-summary-row {
+  display: flex;
+  justify-content: flex-end;
+  align-items: flex-start;
+  gap: 20pt;
+  margin-top: 4pt;
+}
+
+/* حاوية الجدول + الختم — لتحديد سياق التموضع المطلق */
+.inv-table-stamp-container {
+  position: relative;
+  width: 100%;
+}
+
+/* الختم — موضع مطلق في الجانب الأيمن (تحت عمودي "م" و "البيان") */
+.inv-stamp-wrapper {
+  position: absolute;
+  top: 100%; /* مباشرة تحت الجدول */
+  right: 20pt; /* إزاحة لل右侧 (كان 34pt، الآن 20pt = أكثر لليمين) */
+  margin-top: 4pt; /* إزاحة للأسفل (كان -12pt، الآن 4pt = أكثر للأسفل) */
+  z-index: 10;
+  pointer-events: none;
+}
+
+/* الختم نفسه */
+.inv-stamp-wrapper .inv-stamp {
+  transform: rotate(-6deg) translateX(-60pt);
+}
+
+.inv-stamp {
+  width: 140pt; height: 100pt;
+  border: 3pt solid #111;
+  border-radius: 50% / 42%;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 6pt;
+  transform: rotate(-6deg) translateX(-60pt);
+  background: 
+    radial-gradient(ellipse at center, rgba(255,255,255,0) 40%, rgba(0,0,0,.03) 100%),
+    #fff;
+  box-shadow: 
+    inset 0 0 0 1pt rgba(0,0,0,.05),
+    0 4pt 12pt rgba(0,0,0,.08),
+    0 0 0 1pt rgba(0,0,0,.1);
+  position: relative;
+}
+.inv-stamp::before {
+  content: "";
+  position: absolute;
+  top: 6pt; left: 6pt; right: 6pt; bottom: 6pt;
+  border: 1.5pt dashed rgba(0,0,0,.25);
+  border-radius: 50% / 42%;
+  pointer-events: none;
+}
+.inv-stamp img { 
+  width: 42pt; height: 42pt; 
+  object-fit: contain; 
+  opacity: .95;
+  filter: drop-shadow(0 1pt 2pt rgba(0,0,0,.15));
+}
+.inv-stamp span {
+  font-size: 8.5pt; font-weight: 800; 
+  text-align: center; line-height: 1.3; 
+  max-width: 100pt;
+  color: #111;
+  letter-spacing: .3pt;
+  text-shadow: 0 0.5pt 1pt rgba(255,255,255,.8);
+}
+
+.inv-thanks {
+  font-family: "Cairo", sans-serif;
+  font-size: 22pt; font-weight: 900;
+  color: #111; letter-spacing: .2pt;
+  padding-top: 24pt;
+  padding-bottom: 10pt;
+  text-align: center;
+  border-top: 1.5pt solid #e8e8e8;
+  margin-top: 8pt;
+}
+
+/* ===== كتل الهوية (وجه + ظهر) في صفحة الفاتورة A4 ===== */
+.inv-id-block {
+  flex: 0 0 auto;
+  margin-bottom: 18pt;
+}
+.inv-id-block:last-of-type {
+  margin-bottom: 24pt;
+}
+.inv-id-label {
+  font-size: 10pt;
+  font-weight: 800;
+  color: #333;
+  margin-bottom: 6pt;
+  text-align: center;
+  direction: rtl;
+}
+.inv-id-slot {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 85.6 / 54;
+  max-width: 320pt;
+  margin: 0 auto;
+  border: 2pt dashed #999;
+  border-radius: 12pt;
+  background: #fafafa;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+.inv-id-slot img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.inv-id-ph {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4pt;
+  color: #999;
+  text-align: center;
+  padding: 12pt;
+  pointer-events: none;
+}
+.inv-id-ph span {
+  font-size: 11pt;
+  font-weight: 700;
+  color: #666;
+}
+.inv-id-ph small {
+  font-size: 8pt;
+  color: #aaa;
+}
+.inv-id-slot.has-image .inv-id-ph {
+  display: none;
+}
+.inv-id-slot.has-image img {
+  display: block;
+}
+
+/* ===== الطباعة - ضمان صفحة A4 واحدة ===== */
+@media print {
+  .inv-sheet { box-shadow: none; }
+  body.printing-invoice #tab-account,
+  body.printing-invoice #tab-flights,
+  body.printing-invoice #tab-hotels { display: none !important; }
+  body.printing-invoice #tab-invoice { display: block !important; }
+  body.printing-invoice #tab-invoice > *:not(#invoice-preview) { display: none !important; }
+  body.printing-invoice #invoice-preview {
+    display: block !important; border: none !important; box-shadow: none !important;
+    background: #fff !important; padding: 0 !important; margin: 0 !important;
+  }
+  body.printing-invoice #invoice-preview > :not(.tkt-scroll) { display: none !important; }
+  body.printing-invoice .tkt-scroll { overflow: visible; padding: 0; }
+  body.printing-invoice .inv-sheet {
+    display: flex; width: 595pt; min-width: 595pt; margin: 0; padding: 36pt 34pt 40pt;
+    min-height: auto !important;
+    page-break-inside: avoid !important;
+  }
+  body.printing-invoice .inv-id-block {
+    page-break-inside: avoid;
+    margin-bottom: 10pt !important;
+  }
+  body.printing-invoice .inv-id-slot {
+    max-width: 280pt !important;
+    margin-bottom: 6pt !important;
+  }
+  body.printing-invoice .inv-card {
+    page-break-inside: avoid;
+  }
+  body.printing-invoice .inv-table {
+    page-break-inside: auto;
+  }
+  body.printing-invoice .inv-table tr {
+    page-break-inside: avoid;
+  }
+  body.printing-invoice .inv-summary-row {
+    page-break-inside: avoid;
+    display: flex !important;
+  }
+  body.printing-invoice .inv-summary,
+  body.printing-invoice .inv-stamp-wrapper {
+    page-break-inside: avoid;
+  }
+  body.printing-invoice .inv-thanks {
+    page-break-before: avoid;
+    page-break-inside: avoid;
+    margin-top: 12pt !important;
+    padding-top: 8pt !important;
+  }
+  body.printing-invoice .inv-top {
+    margin-bottom: 16pt !important;
+  }
+  body.printing-invoice .inv-meta-row {
+    padding: 6pt 8pt !important;
+    font-size: 8.5pt !important;
+  }
+  body.printing-invoice .inv-table th,
+  body.printing-invoice .inv-table td {
+    padding: 6pt 4pt !important;
+    font-size: 9pt !important;
+  }
+  body.printing-invoice .inv-sum-row {
+    padding: 5pt 8pt !important;
+    font-size: 9.5pt !important;
+  }
+  body.printing-invoice .inv-stamp {
+    width: 120pt !important;
+    height: 85pt !important;
+  }
+  body.printing-invoice .inv-stamp img {
+    width: 36pt !important;
+    height: 36pt !important;
+  }
+  body.printing-invoice .inv-stamp span {
+    font-size: 7.5pt !important;
+    max-width: 85pt !important;
+  }
 }

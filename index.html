@@ -29,6 +29,7 @@
         <a href="#account-form" class="tab-link active" data-tab="account">🏦 كشف الحساب</a>
         <a href="#flight-form" class="tab-link" data-tab="flights">✈️ حجز طيران</a>
         <a href="#hotel-form" class="tab-link" data-tab="hotels">🏨 الحجز الفندقي</a>
+        <a href="#invoice-form" class="tab-link" data-tab="invoice">🧾 فاتورة</a>
       </nav>
     </div>
   </header>
@@ -573,9 +574,177 @@
         ولا يرتبط بأي فندق أو نظام حجز فعلي، ولا يصدر تأكيداً أو حجزاً فندقياً حقيقياً، ولا يجوز استخدامه كوثيقة حجز.
       </p>
 
+
     </div><!-- /#tab-hotels -->
 
+    <!-- ══════════ تبويب: فاتورة (نموذج فيا — FORM.jpg) ══════════ -->
+    <div class="tab-panel" id="tab-invoice">
+      <div class="hero">
+        <p class="hero-kicker">نموذج فيا للسفر والسياحة</p>
+        <h1>أنشئ <span class="hero-accent">فاتورتك</span> بنفس تصميم النموذج</h1>
+        <p class="hero-lead">أدخل اسم العميل والبنود والخصم — وتظهر الفاتورة مطابقة للنموذج المرجعي، جاهزة للطباعة أو PDF.</p>
+      </div>
+
+      <section class="card" id="invoice-form">
+        <h2 class="card-title">🧾 تفاصيل الفاتورة</h2>
+
+        <div class="field">
+          <label>صور البطاقة الوطنية (نفس المقاس في الصفحة)</label>
+          <div class="inv-upload-row">
+            <label class="inv-upload" for="invIdFront">
+              <input type="file" id="invIdFront" accept="image/*" hidden>
+              <span class="inv-upload-ico">🪪</span>
+              <span class="inv-upload-title">وجه الهوية</span>
+              <span class="inv-upload-hint" id="invIdFrontHint">اضغط لرفع الصورة</span>
+              <img id="invIdFrontPrev" class="inv-upload-prev" alt="" hidden>
+            </label>
+            <label class="inv-upload" for="invIdBack">
+              <input type="file" id="invIdBack" accept="image/*" hidden>
+              <span class="inv-upload-ico">🪪</span>
+              <span class="inv-upload-title">ظهر الهوية</span>
+              <span class="inv-upload-hint" id="invIdBackHint">اضغط لرفع الصورة</span>
+              <img id="invIdBackPrev" class="inv-upload-prev" alt="" hidden>
+            </label>
+          </div>
+        </div>
+
+        <div class="route-row">
+          <div class="field leg">
+            <label for="invBuyer">اسم العميل <span class="req">*</span></label>
+            <input type="text" id="invBuyer" placeholder="مثال: علي رياض سالم الهيتي">
+          </div>
+          <div class="field leg">
+            <label for="invDate">التاريخ</label>
+            <input type="text" id="invDate" class="datepicker" placeholder="اضغط لاختيار التاريخ" readonly>
+          </div>
+        </div>
+
+        <div class="route-row">
+          <div class="field leg">
+            <label for="invNo">رقم الفاتورة</label>
+            <input type="text" id="invNo" placeholder="يُولَّد تلقائياً" readonly>
+          </div>
+          <div class="field leg">
+            <label for="invDiscount">الخصم</label>
+            <input type="number" id="invDiscount" min="0" step="0.01" value="0" placeholder="0.00">
+          </div>
+        </div>
+
+        <div class="field">
+          <label>بنود الفاتورة</label>
+          <div class="inv-items" id="invItems">
+            <div class="inv-item-row" data-inv-item>
+              <input type="text" class="inv-desc" placeholder="البيان — مثال: خدمة حجز تذاكر سفر" autocomplete="off">
+              <input type="number" class="inv-qty" min="1" value="1" aria-label="الكمية" title="الكمية">
+              <input type="number" class="inv-price" min="0" step="0.01" placeholder="سعر الوحدة" aria-label="سعر الوحدة" title="سعر الوحدة">
+              <button type="button" class="inv-remove" aria-label="حذف البند" title="حذف">✖</button>
+            </div>
+          </div>
+          <button type="button" class="pn-add" id="invAddItem">＋ إضافة بند</button>
+        </div>
+
+        <div class="actions-row">
+          <button id="genInvoiceBtn" class="btn btn-primary btn-lg" type="button">🧾 إنشاء الفاتورة</button>
+          <button id="regenInvNoBtn" class="btn btn-ghost" type="button">🎲 رقم جديد</button>
+        </div>
+        <p class="hint">💡 أعلى الصفحة لوجه الهوية، الوسط لظهرها (بنفس المقاس)، والفاتورة في الأسفل — كما في النموذج.</p>
+      </section>
+
+      <section class="card" id="invoice-preview" hidden>
+        <h2 class="card-title">📄 معاينة الصفحة</h2>
+        <p class="tkt-scrollhint">📐 A4 — هوية (وجه + ظهر) ثم الفاتورة في الأسفل</p>
+
+        <div class="tkt-scroll">
+          <div class="inv-sheet" id="invSheet" dir="rtl">
+            <!-- أعلى الصفحة: وجه الهوية -->
+            <div class="inv-id-block">
+              <div class="inv-id-label">الوجه الأمامي للبطاقة العراقية</div>
+              <div class="inv-id-slot" id="slotIdFront">
+                <img id="sheetIdFront" alt="وجه الهوية" hidden>
+                <div class="inv-id-ph" id="phIdFront">
+                  <span>مكان صورة وجه الهوية</span>
+                  <small>نفس مقاس ظهر الهوية</small>
+                </div>
+              </div>
+            </div>
+
+            <!-- الوسط: ظهر الهوية -->
+            <div class="inv-id-block">
+              <div class="inv-id-label">الوجه الخلفي للبطاقة العراقية</div>
+              <div class="inv-id-slot" id="slotIdBack">
+                <img id="sheetIdBack" alt="ظهر الهوية" hidden>
+                <div class="inv-id-ph" id="phIdBack">
+                  <span>مكان صورة ظهر الهوية</span>
+                  <small>نفس مقاس وجه الهوية</small>
+                </div>
+              </div>
+            </div>
+
+            <!-- أسفل الصفحة: الفاتورة -->
+            <div class="inv-card">
+              <div class="inv-top">
+                <div class="inv-brand-block">
+                  <img class="inv-logo" src="via_logo_enhanced.jpeg" alt="VIA" draggable="false">
+                  <div class="inv-co-ar">فيا للسفر والسياحة</div>
+                  <div class="inv-co-en">VIA TRAVEL &amp; TOURISM</div>
+                </div>
+                <div class="inv-title-pill">فاتورة</div>
+                <div class="inv-meta">
+                  <div class="inv-meta-row"><span>رقم الفاتورة</span><b id="pv-invNo">000000</b></div>
+                  <div class="inv-meta-row"><span>التاريخ</span><b id="pv-invDate">—</b></div>
+                  <div class="inv-meta-row" id="pv-buyer-row"><span>اسم العميل</span><b id="pv-buyer">—</b></div>
+                </div>
+              </div>
+
+              <div class="inv-table-stamp-container">
+                <table class="inv-table">
+                  <thead>
+                    <tr>
+                      <th class="c-n">م</th>
+                      <th class="c-desc">البيان</th>
+                      <th class="c-qty">الكمية</th>
+                      <th class="c-price">سعر الوحدة</th>
+                      <th class="c-amt">الإجمالي</th>
+                    </tr>
+                  </thead>
+                  <tbody id="pv-items"></tbody>
+                </table>
+
+                <!-- الختم تحت عمودي "م" و "البيان" — موضع مطلق بالنسبة للحاوية -->
+                <div class="inv-stamp-wrapper">
+                  <div class="inv-stamp" aria-hidden="true">
+                    <img src="via_logo_enhanced.jpeg" alt="" draggable="false">
+                    <span>ختم وتوقيع شركة فيا</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- جدول الإجماليات ملتصق بجدول الفاتورة من الأسفل -->
+              <div class="inv-summary">
+                <div class="inv-sum-row"><span>المجموع الفرعي</span><b id="pv-sub">0.00</b></div>
+                <div class="inv-sum-row"><span>الخصم</span><b id="pv-disc">0.00</b></div>
+                <div class="inv-sum-row inv-sum-grand"><span>المجموع الكلي</span><b id="pv-total">0.00</b></div>
+              </div>
+
+              <div class="inv-thanks">شكراً لتعاملكم معنا</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="actions-row">
+          <button id="pdfInvoiceBtn" class="btn btn-primary btn-lg" type="button">⬇️ تنزيل PDF</button>
+          <button id="printInvoiceBtn" class="btn btn-ghost" type="button">🖨️ طباعة</button>
+        </div>
+      </section>
+
+      <p class="disclaimer">
+        ⚠️ تنبيه: هذه الفاتورة مستند شخصي توضيحي مبني على بيانات أدخلها المستخدم وفق نموذج فيا،
+        وليست فاتورة ضريبية رسمية، ولا يجوز استخدامها كوثيقة محاسبية معتمدة دون مراجعة مختص.
+      </p>
+    </div><!-- /#tab-invoice -->
+
     <!-- ══════ التقويم المنبثق (اختيار التاريخ) ══════ -->
+
     <div class="calendar-popup" id="calPopup" hidden>
       <div class="cal-card">
         <div class="cal-header">
