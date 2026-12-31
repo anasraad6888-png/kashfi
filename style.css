@@ -2006,3 +2006,30 @@ tfoot td { padding: 12px 10px; background: var(--primary-light); font-weight: 80
   border-color: #2f6f5e;
   background: #eaf4f0;
 }
+
+/* ===== تأثيرات بصرية للسحب والإفلات (شاشة فقط) ===== */
+@media screen {
+  .inv-id-slot {
+    position: relative;
+    cursor: pointer;
+    transition: background .2s, border-color .2s;
+  }
+  .inv-id-slot:hover, .inv-id-slot.drag-over {
+    border-color: #2f6f5e;
+    background: #eaf4f0;
+  }
+  .inv-id-slot:hover::after, .inv-id-slot.drag-over::after {
+    content: "📤 اضغط أو اسحب الصورة هنا";
+    position: absolute;
+    bottom: 10pt;
+    left: 50%;
+    transform: translateX(-50%);
+    white-space: nowrap;
+    background: #2f6f5e;
+    color: #fff;
+    padding: 4pt 12pt;
+    border-radius: 999pt;
+    font-size: 9pt;
+    pointer-events: none;
+  }
+}

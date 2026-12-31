@@ -3798,76 +3798,70 @@ function handleIdImageUpload(inputId, previewImgId, slotId, hintId, sheetImgId, 
     return true;
   }
 
-  /* 1) اختيار بالضغط على input المخفي */
-  input.addEventListener("change", (e) => {
-    const file = e.target.files?.[0];
-    if (setImage(file)) input.value = "";
+/* 1) مستمع change واحد على كل input (يُستدعى لكل input مرة واحدة) */
+function bindInputChange(inpId) {
+  const inp = $(inpId);
+  if (inp) {
+    inp.addEventListener("change", (e) => {
+      const file = e.target.files?.[0];
+      if (setImage(file)) inp.value = "";
+    });
+  }
+bindInputChange("invIdFront");
+bindInputChange("invIdBack");
+
+/* 2) السحب والإفلات والضغط على الـ label والـ slot */
+const frontLabel = document.querySelector('label[for="invIdFront"]');
+const backLabel = document.querySelector('label[for="invIdBack"]');
+const frontSlot = document.getElementById("slotIdFront");
+const backSlot = document.getElementById("slotIdBack");
+
+const targets = [
+  { el: frontLabel, inputId: "invIdFront", slotId: "slotIdFront", isLabel: true },
+  { el: backLabel, inputId: "invIdBack", slotId: "slotIdBack", isLabel: true },
+  { el: document.getElementById("slotIdFront"), inputId: "invIdFront", slotId: "slotIdFront", isLabel: false },
+  { el: document.getElementById("slotIdBack"), inputId: "invIdBack", slotId: "slotIdBack", isLabel: false }
+];
+
+targets.forEach(({ el, inputId, slotId, isLabel }) => {
+  if (!el) return;
+
+  // Drag & Drop
+  el.addEventListener("dragenter", (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    e.currentTarget.classList.add("drag-over");
+  });
+  el.addEventListener("dragover", (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    e.currentTarget.classList.add("drag-over");
+  });
+  el.addEventListener("dragleave", (e) => {
+    if (!e.currentTarget.contains(e.relatedTarget)) {
+      e.currentTarget.classList.remove("drag-over");
+    }
+  });
+  el.addEventListener("drop", (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    e.currentTarget.classList.remove("drag-over");
+    const file = e.dataTransfer.files?.[0];
+    if (file) setImage(file);
   });
 
-  /* 2) السحب والإفلات والضغط على الـ label و الـ slot */
-  const frontLabel = document.querySelector('label[for="invIdFront"]');
-  const backLabel = document.querySelector('label[for="invIdBack"]');
-  const frontSlot = document.getElementById("slotIdFront");
-  const backSlot = document.getElementById("slotIdBack");
-
-  const targets = [
-    { el: frontLabel, inputId: "invIdFront", slotId: "slotIdFront" },
-    { el: backLabel, inputId: "invIdBack", slotId: "slotIdBack" },
-    { el: document.getElementById("slotIdFront"), inputId: "invIdFront", slotId: "slotIdFront" },
-    { el: document.getElementById("slotIdBack"), inputId: "invIdBack", slotId: "slotIdBack" }
-  ];
-
-  targets.forEach(({ el, inputId, slotId }) => {
-    if (!el) return;
-
-    // Drag & Drop
-    el.addEventListener("dragenter", (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      e.currentTarget.classList.add("drag-over");
-    });
-    el.addEventListener("dragover", (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      e.currentTarget.classList.add("drag-over");
-    });
-    el.addEventListener("dragleave", (e) => {
-      if (!e.currentTarget.contains(e.relatedTarget)) {
-        e.currentTarget.classList.remove("drag-over");
-      }
-    });
-    el.addEventListener("drop", (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      e.currentTarget.classList.remove("drag-over");
-      const file = e.dataTransfer.files?.[0];
-      if (file) {
-        const inp = $(inputId);
-        if (inp) {
-          const dt = new DataTransfer();
-          dt.items.add(file);
-          inp.files = dt.files;
-        }
-        // لا ننادِ setImage هنا مباشرة لأن input change سيتولى الأمر
-      }
-    });
-
-    // الضغط على العنصر يفتح input المخفي
+  // الضغط على الـ slot فقط يفتح input المخفي
+  if (!isLabel) {
     el.addEventListener("click", (e) => {
       if (e.target.tagName === "INPUT") return;
-      $(inputId)?.click();
+      $(slotId)?.click();
     });
   });
+});
 
-  // منع فتح الصورة في المتصفح عند الإفلات خارج الصناديق
-  window.addEventListener("dragover", (e) => e.preventDefault());
-  window.addEventListener("drop", (e) => e.preventDefault());
-
-  // معالجة التغيير التقليدي في input
-  input.addEventListener("change", (e) => {
-    const file = e.target.files?.[0];
-    if (setImage(file)) input.value = "";
-  });
+// منع فتح الصورة في المتصفح عند الإفلات خارج الصناديق (مرة واحدة فقط)
+window.addEventListener("dragover", (e) => e.preventDefault());
+window.addEventListener("drop", (e) => e.preventDefault());
 }
 
 handleIdImageUpload(
