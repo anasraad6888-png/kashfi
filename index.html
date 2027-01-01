@@ -307,15 +307,41 @@
         <p class="auto-note">قالب تعليمي مُعاد بناؤه حرفياً من ملف التذكرة المرجعي — <b>ليس تذكرة فعلية</b>. المتغير فقط: أسماء المسافرين (من إدخالك)، تفاصيل رحلتك المختارة، ورقما الحجز (Confirmation Number / Your Reservation Code) يولَّدان عشوائياً.</p>
         <div class="actions-row">
           <button id="regenTicketBtn" class="btn btn-ghost" type="button">🎲 أكواد جديدة</button>
-                <button id="pdfTicketBtn" class="btn btn-ghost" type="button">⬇️ تنزيل التذكرة PDF</button>
-              </div>
+          <button id="pdfTicketBtn" class="btn btn-ghost" type="button">⬇️ تنزيل التذكرة PDF</button>
+          <button id="hotelWithTicketBtn" class="btn btn-primary" type="button">🏨 حجز فندقي مع التذكرة</button>
+          <button id="bkkHotelPdfBtn" class="btn btn-ghost" type="button" hidden>🏨 تنزيل الحجز الفندقي PDF</button>
+        </div>
       </section>
       <p class="disclaimer">
         ⚠️ تنبيه: هذا الموقع أداة تجريبية لإنشاء حجوزات طيران <strong>مبدئية وتوضيحية فقط</strong>،
         ولا يرتبط بأي شركة طيران أو نظام حجز فعلي، ولا يُصدِر تذاكر سفر فعلية، ولا يجوز استخدامه كوثيقة سفر.
       </p>
 
-    </div><!-- /#tab-flights -->
+    
+      <!-- نافذة الحجز الفندقي المرتبط بالتذكرة — تُفتح من زر "حجز فندقي مع التذكرة" -->
+      <div class="bkk-overlay" id="hotelWithTicketModal" hidden>
+        <div class="bkk-modal">
+          <h3 class="card-title">🏨 حجز فندقي مع التذكرة</h3>
+          <div class="bkk-info">
+            <b id="hwtHotelName">اختر فندقاً</b> · <span id="hwtHotelAddr">—</span>
+          </div>
+          <p class="bkk-dates">🛬 الوصول: <b id="hwtCheckin">—</b> &nbsp;·&nbsp; 🛫 المغادرة: <b id="hwtCheckout">—</b>
+            &nbsp;·&nbsp; <span id="hwtNights">— ليلة</span></p>
+          <div class="field opt">
+            <label>👥 أسماء النزلاء في الحجز الفندقي — الخانة الأولى هي القائد</label>
+            <div class="pax-names">
+              <div class="pn-rows" id="hwtGuestRows"></div>
+              <button type="button" class="pn-add" id="hwtGuestAdd">＋ إضافة نزيل</button>
+            </div>
+          </div>
+          <div class="actions-row">
+            <button id="hwtGuestCancelBtn" class="btn btn-ghost" type="button">إلغاء</button>
+            <button id="hwtGuestConfirmBtn" class="btn btn-primary" type="button">✅ تأكيد وإنشاء الحجز الفندقي PDF</button>
+          </div>
+        </div>
+      </div>
+
+</div><!-- /#tab-flights -->
 
     <!-- ══════════ تبويب: الحجز الفندقي (مبدئي) ══════════ -->
     <div class="tab-panel" id="tab-hotels">
