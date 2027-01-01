@@ -826,6 +826,126 @@ document.addEventListener("DOMContentLoaded", () => {
       }
     }
   });
+
+  /* ═══ حجز فندقي مع التذكرة (من زر "حجز فندقي مع التذكرة" في التذكرة) ═══ */
+  let hwtFlightData = null; // { toCode, toName, depDate, retDate, nights }
+
+  function openHotelWithTicketModal() {
+    const f = lastFlight;
+    if (!f) { toast("⚠️ أنشئ التذكرة أولاً باختيار رحلة"); return; }
+    if (!f.toCode || !f.toName) { toast("⚠️ بيانات الوجهة غير مكتملة"); return; }
+    const dep = getDateField("depDate");
+    const ret = getDateField("retDate");
+    if (!dep) { toast("⚠️ تاريخ المغادرة مطلوب"); return; }
+    if (!ret) { toast("⚠️ تاريخ العودة مطلوب (اختر ذهاب وعودة)"); return; }
+
+    // تخزين بيانات الرحلة للاستخدام عند إنشاء الحجز
+    hwtFlightData = {
+      toCode: f.toCode,
+      toName: f.toName,
+      depDate: dep,
+      retDate: ret,
+      nights: Math.max(1, Math.round((new Date(ret + "T12:00:00") - new Date(dep + "T12:00:00")) / 86400000))
+    };
+
+    // تعبئة المودال
+    $("hwtHotelName").textContent = "جاري البحث عن فنادق...";
+    $("hwtHotelAddr").textContent = "—";
+    $("hwtCheckin").textContent = formatArabicDate(hwtFlightData.depDate);
+    $("hwtCheckout").textContent = formatArabicDate(hwtFlightData.retDate);
+    $("hwtNights").textContent = `${hwtFlightData.nights} ${hwtFlightData.nights === 1 ? "ليلة" : "ليالي"}`;
+
+    // بناء صفوف النزلاء (نزلاء الرحلة)
+    const paxInfo = collectPaxInfo();
+    const guestRows = paxInfo.map((p, i) => `
+      <div class="pn-row">
+        <input type="text" class="pn-name guest-input" placeholder="${i === 0 ? "اسم النزيل الأول (القائد)..." : `اسم النزيل ${i + 1}...`}" value="${escapeHtml(p.name)}" data-pax-key="${p.key}" data-pax-kind="${p.kind}" autocomplete="off">
+      </div>
+    `).join("");
+    $("hwtGuestRows").innerHTML = guestRows;
+
+    // إظهار المودال
+    $("hotelWithTicketModal").hidden = false;
+  }
+
+  function closeHotelWithTicketModal() {
+    $("hotelWithTicketModal").hidden = true;
+    hwtFlightData = null;
+    $("hwtGuestRows").innerHTML = "";
+  }
+
+  function hwtBuildGuestRows(count) {
+    const rows = [];
+    for (let i = 0; i < count; i++) {
+      rows.push(`<div class="pn-row"><input type="text" class="pn-name guest-input" placeholder="${i === 0 ? "اسم النزيل الأول (القائد)..." : `اسم النزيل ${i + 1}...`}" autocomplete="off"></div>`);
+    }
+    $("hwtGuestRows").innerHTML = rows.join("");
+  }
+
+  // مستمع زر "حجز فندقي مع التذكرة"
+  $("hotelWithTicketBtn").addEventListener("click", openHotelWithTicketModal);
+
+  // مستمع إلغاء
+  $("hwtGuestCancelBtn").addEventListener("click", closeHotelWithTicketModal);
+
+  // مستمع إغلاق بالخارج
+  $("hotelWithTicketModal").addEventListener("click", (e) => {
+    if (e.target && e.target.id === "hotelWithTicketModal") closeHotelWithTicketModal();
+  });
+
+  // مستمع إضافة نزيل
+  let hwtGuestCount = 0;
+  $("hwtGuestAdd").addEventListener("click", () => {
+    hwtGuestCount++;
+    hwtBuildGuestRows(hwtGuestCount + 1);
+  });
+
+  // مستمع تأكيد وإنشاء الحجز الفندقي PDF
+  $("hwtGuestConfirmBtn").addEventListener("click", async () => {
+    if (!hwtFlightData) { toast("⚠️ بيانات الرحلة غير متاحة"); return; }
+
+    // جمع أسماء النزلاء
+    const guestInputs = $("hwtGuestRows").querySelectorAll(".guest-input");
+    const guestNames = Array.from(guestInputs).map(inp => (inp.value || "").trim()).filter(Boolean);
+    if (!guestNames.length) { toast("⚠️ أدخل اسم النزيل الأول على الأقل"); return; }
+
+    // البحث عن فنادق في الوجهة (استخدام نظام الحجز الفندقي الموجود)
+    toast("⏳ جاري البحث عن فنادق في " + hwtFlightData.toName + "...");
+    
+    // استخدام نظام البحث الفندقي الموجود
+    const city = hwtFlightData.toName;
+    const checkIn = hwtFlightData.depDate;
+    const checkOut = hwtFlightData.retDate;
+    const nights = hwtFlightData.nights;
+    
+    // تعيين حقول البحث الفندقي
+    $("hotelCity").value = city;
+    setDateField("hotelIn", checkIn);
+    setDateField("hotelOut", checkOut);
+    $("hotelNightsInput").value = String(hwtFlightData.nights);
+    updateNights(); // لتحديث الحقول
+
+    // إغلاق المودال الحالي
+    closeHotelWithTicketModal();
+
+    // التبديل لتبويب الفنادق وتنفيذ البحث
+    const switchTab = (name) => {
+      document.querySelectorAll(".tab-panel").forEach((p) => p.classList.remove("active"));
+      const panel = document.getElementById("tab-" + name);
+      if (panel) panel.classList.add("active");
+      document.querySelectorAll(".tab-link").forEach((l) => l.classList.toggle("active", l.dataset.tab === name));
+    };
+    switchTab("hotels");
+
+    // تنفيذ البحث
+    await new Promise(r => setTimeout(r, 200));
+    if (typeof searchHotels === "function") {
+      await searchHotels();
+    }
+    
+    toast("✅ تم الانتقال لتبويب الفنادق — اختر فندقاً ثم اضغط \"إنشاء إثبات الحجز\"");
+  });
+
   $("nightsInput").addEventListener("input", (e) => {
     const cleaned = e.target.value.replace(/\D/g, "");
     e.target.value = cleaned;
