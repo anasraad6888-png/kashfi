@@ -2008,81 +2008,6 @@ async function scrappaRoundReturns(card) {
    عند تعذّر الوصول لخادم الرحلات (فتح الملف مباشرة، توقف الخادم،
    أو انقطاع المفاتيح/النتائج الخارجية) — أسعار رمزية للعرض التجريبي فقط.
    ========================================================= */
-/* كرت توضيحي محلي واحد — يُبنى لأي اتجاه (ذهاب أو عودة) من المطارين الممرَّرين */
-function buildLocalCard(db, f, depApt, arrApt, i, depISO, requested, retIso) {
-  const key = `${depApt.iata}-${arrApt.iata}`;
-  const carriers = (db.routes && db.routes[key] && db.routes[key].length)
-    ? db.routes[key].slice(0, 6)
-    : ["QR", "EK", "ET", "TK", "SV", "GF"]; // لا مسار مباشر مسجّل → شركات عامة للعرض
-  const code = String(carriers[i % carriers.length]).toUpperCase();
-  const airline = airlineName(code, db, null);
-  const depTime = new Date(new Date(depISO + "T06:00:00").getTime() + (58 * i + 7) * 60000);
-  const durMin = 145 + ((i * 43) % 160) + (i % 3 === 0 ? 95 : 0); // 145–400 دقيقة توضيحية
-  const arrTime = new Date(depTime.getTime() + durMin * 60000);
-  const plusDays = Math.max(0, Math.floor((arrTime - depTime) / 86400000));
-  const arrIso = arrTime.toISOString().slice(0, 10);
-  const flightNo = `${code} ${(78 + i * 17) % 990}`;
-  const price = 165 + i * 34 + (durMin > 300 ? 60 : 0);
-  const hh = (d) => `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
-  return {
-    airline, code, flightNo,
-    trip: f.trip, cls: f.cls,
-    fromName: depApt.city, fromCode: depApt.iata,
-    toName: arrApt.city, toCode: arrApt.iata,
-    date: fmtDateSlash(depISO),
-    depTime: hh(depTime),
-    arrTime: hh(arrTime) + (plusDays ? ` (+${plusDays})` : ""),
-    duration: `${Math.floor(durMin / 60)}س ${durMin % 60}د`,
-    stops: "مباشر",
-    price,
-    realPrice: false, gate: "local",
-    depIso: depISO, arrIso, retIso: retIso || "",
-    legs: [{
-      dep: depApt.iata, depName: depApt.name, depTime: hh(depTime),
-      arr: arrApt.iata, arrName: arrApt.name, arrTime: hh(arrTime),
-      flight: flightNo, airline, duration: durMin, dayDiff: plusDays,
-    }],
-    _diff: Math.abs(depTime - requested),
-  };
-}
-
-/* رحلات توضيحية محلية لمسار البحث (ذهاب، أو الخطوة الأولى في ذهاب/عودة) */
-async function localFallbackFlights(f) {
-  const db = await loadFlightDB();
-  if (!db || !db.airports) return null;
-  const from = resolveAirport(f.fromRaw, db.airports);
-  const to = resolveAirport(f.toRaw, db.airports);
-  if (!from || !to || from.iata === to.iata) return null;
-  const requested = new Date(f.depDate + "T00:00:00");
-  const cards = [];
-  for (let i = 0; i < 6; i++) {
-    const c = buildLocalCard(db, f, from, to, i, f.depDate, requested, f.retDate);
-    if (f.trip === "round") c._startingPrice = true; // في سياق ذهاب/عودة: سعر يبدأ منه
-    cards.push(c);
-  }
-  return cards;
-}
-
-/* رحلات العودة التوضيحية — تُولَّد محلياً عند اختيار ذهاب توضيحي دون اتصال بالخادم */
-async function localFallbackReturns(card) {
-  const f = readFlightForm();
-  if (!card || card.gate !== "local" || !f || !f.retDate) return null;
-  const db = await loadFlightDB();
-  if (!db || !db.airports) return null;
-  const from = resolveAirport(f.fromRaw, db.airports);
-  const to = resolveAirport(f.toRaw, db.airports);
-  if (!from || !to || from.iata === to.iata) return null;
-  const requested = new Date(f.retDate + "T00:00:00");
-  const cards = [];
-  for (let i = 0; i < 6; i++) {
-    cards.push(buildLocalCard(db, f, to, from, i, f.retDate, requested, f.retDate));
-  }
-  cards.forEach((c) => { c._return = true; c._package = true; }); // الباقة كاملة (ذهاب وعودة)
-  roundState.selected = card;
-  roundState.returns = cards;
-  return cards;
-}
-
 async function searchFlights() {
   const f = readFlightForm();
   if (!f.fromRaw || !f.toRaw) { toast("⚠️ أدخل مدينتي المغادرة والوصول"); return null; }
@@ -2101,26 +2026,23 @@ async function searchFlights() {
     try {
       const out = await scrappaRoundStep1(f);
       if (out && out.length) {
-        return { flights: out, real: true, source: "رحلات الذهاب — اختر ذهاباً لعرض رحلات العودة", roundStep: 1 };
+        return { flights: out, real: true, source: "رحلات ذهاب حقيقية — اختر ذهاباً لعرض رحلات العودة", roundStep: 1 };
       }
-    } catch (e) { /* لا شيء */ }
-    const local = await localFallbackFlights(f);
-    if (local && local.length) {
-      roundState = { step: 1, outbounds: local, selected: null, returns: [] };
-      return { flights: local, real: false, source: "رحلات توضيحية محلية (دون اتصال بخادم الرحلات) — أسعار للعرض فقط", roundStep: 1 };
+    } catch (e) { 
+      console.error("[searchFlights] scrappaRoundStep1 error:", e);
     }
+    // No local fallback - only real flights
+    toast("⚠️ لم تُعثر على رحلات ذهاب حقيقية لهذا المسار والتاريخ");
     return { flights: [], real: true, empty: true, roundStep: 1 };
   }
 
   // ===== الأسعار: وسيط Google Flights (SerpApi/Scrappa) عبر الخادم =====
   const realDeals = await serpFlightsSearch(f);
   if (realDeals && realDeals.length) {
-    return { flights: realDeals, real: true, source: "أسعار من Google Flights (SerpApi/Scrappa)" };
+    return { flights: realDeals, real: true, source: "أسعار حقيقية من Google Flights (SerpApi/Scrappa)" };
   }
-  const local = await localFallbackFlights(f);
-  if (local && local.length) {
-    return { flights: local, real: false, source: "رحلات توضيحية محلية (دون اتصال بخادم الرحلات) — أسعار للعرض فقط" };
-  }
+  // No local fallback - only real flights
+  toast("⚠️ لم تُعثر على رحلات حقيقية لهذا المسار والتاريخ. جرب تاريخاً أو مساراً مختلفاً.");
   return { flights: [], real: true, empty: true };
 }
 
@@ -2206,28 +2128,6 @@ async function selectRoundOutbound(i) {
   const card = roundState.outbounds[i];
   if (!card || roundLoading) return;
   lastReturn = null; // اختيار ذهاب جديد يُلغي أي عودة سابقة — يجب إعادة اختيارها
-  if (card.gate === "local") {
-    // رحلات توضيحية محلية بلا خادم: توليد رحلات العودة محلياً أيضاً
-    roundLoading = true;
-    rtHeading(null);
-    $("flightsList").innerHTML = ""; // تظهر بطاقة مؤشر تحميل العودة وحدها (بلا blur)
-    setEmpty(false);
-    rtLoading(true, "تجهيز رحلات العودة التوضيحية…");
-    const cards = await localFallbackReturns(card);
-    roundLoading = false;
-    rtLoading(false);
-    if (!cards || !cards.length) {
-      toast("ℹ️ لا توجد رحلات عودة لهذا الذهاب — اختر رحلة أخرى");
-      renderFlights(roundState.outbounds);
-      showRoundHeading(1);
-      return;
-    }
-    roundState.step = 2;
-    renderFlights(cards);
-    showRoundHeading(2, card);
-    $("flight-results").scrollIntoView({ behavior: "smooth", block: "start" });
-    return;
-  }
   if (!card._departureToken) { toast("ℹ️ هذه الرحلة لا تدعم جلب رحلات العودة — اختر أخرى"); return; }
   roundLoading = true;
   rtHeading(null);
@@ -2576,7 +2476,7 @@ function itinHTML(c) {
 
 /* بناء كرت الرحلة الواحد — مع خصائص اختيار الذهاب/العودة أو زر الحجز المبدئي */
 function cardHTML(c) {
-  const isOut = roundState.step === 1 && c && (c._departureToken || c.gate === "local");
+  const isOut = roundState.step === 1 && c && c._departureToken;
   const isRet = !!(c && c._return);
   const data = isOut ? `data-outbound="${c._idx}"` : (isRet ? `data-return="${c._idx}"` : "");
   const gateLbl = c.gate === "scrappa" ? "Scrappa" : "Google Flights";
@@ -2669,7 +2569,7 @@ function renderCards(flights) {
     if (b) b.addEventListener("click", () => confirmBooking(c));
     /* كروت الذهاب فقط: الضغط على أي موضع من الكرت (عدا الأزرار الداخلية) يختار
        الرحلة مباشرة — تماماً كسلوك كروت ذهاب/عودة */
-    const isRoundPick = c._return || (roundState.step === 1 && (c._departureToken || c.gate === "local"));
+    const isRoundPick = c._return || (roundState.step === 1 && c._departureToken);
     if (!isRoundPick) {
       const cardEl = b ? b.closest(".flight-card") : null;
       if (cardEl) cardEl.addEventListener("click", (ev) => {
