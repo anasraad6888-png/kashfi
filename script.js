@@ -983,15 +983,56 @@ function collectSuggestions(query) {
   if (!q) return out;
   const db = airSuggestDB;
   const ql = q.toLowerCase();
-  const qUp = ql.toUpperCase();
+  const qUp = q.toUpperCase();
+
+  // قائمة مطارات احتياطية (عند عدم توفر db.airports)
+  const fallbackAirports = {
+    "DXB": ["DXB", "دبي", "Dubai", "AE", "دبي", "AE", "DXB"],
+    "AUH": ["AUH", "أبو ظبي", "Abu Dhabi", "AE", "أبو ظبي", "AE", "AUH"],
+    "DOH": ["DOH", "الدوحة", "Doha", "QA", "الدوحة", "QA", "DOH"],
+    "RUH": ["RUH", "الرياض", "Riyadh", "SA", "الرياض", "SA", "RUH"],
+    "JED": ["JED", "جدة", "Jeddah", "SA", "جدة", "SA", "JED"],
+    "MED": ["MED", "المدينة المنورة", "Medina", "SA", "المدينة المنورة", "SA", "MED"],
+    "DMM": ["DMM", "الدمام", "Dammam", "SA", "الدمام", "SA", "DMM"],
+    "CAI": ["CAI", "القاهرة", "Cairo", "EG", "القاهرة", "EG", "CAI"],
+    "BEY": ["BEY", "بيروت", "Beirut", "LB", "بيروت", "LB", "BEY"],
+    "AMM": ["AMM", "عمان", "Amman", "JO", "عمان", "JO", "AMM"],
+    "KWI": ["KWI", "الكويت", "Kuwait", "KW", "الكويت", "KW", "KWI"],
+    "BAH": ["BAH", "المنامة", "Bahrain", "BH", "المنامة", "BH", "BAH"],
+    "MCT": ["MCT", "مسقط", "Muscat", "OM", "مسقط", "OM", "MCT"],
+    "DOH": ["DOH", "الدوحة", "Doha", "QA", "الدوحة", "QA", "DOH"],
+    "JFK": ["JFK", "نيويورك", "New York", "US", "نيويورك", "US", "JFK"],
+    "LHR": ["LHR", "لندن", "London", "GB", "لندن", "GB", "LHR"],
+    "CDG": ["CDG", "باريس", "Paris", "FR", "باريس", "FR", "CDG"],
+    "FRA": ["FRA", "فرانكفورت", "Frankfurt", "DE", "فرانكفورت", "DE", "FRA"],
+    "IST": ["IST", "إسطنبول", "Istanbul", "TR", "إسطنبول", "TR", "IST"],
+    "BKK": ["BKK", "بانكوك", "Bangkok", "TH", "بانكوك", "TH", "BKK"],
+    "KUL": ["KUL", "كوالالمبور", "Kuala Lumpur", "MY", "كوالالمبور", "MY", "KUL"],
+    "SIN": ["SIN", "سنغافورة", "Singapore", "SG", "سنغافورة", "SG", "SIN"],
+    "NRT": ["NRT", "طوكيو", "Tokyo", "JP", "طوكيو", "JP", "NRT"],
+    "ICN": ["ICN", "سول", "Seoul", "KR", "سول", "KR", "ICN"],
+    "PVG": ["PVG", "شانغهاي", "Shanghai", "CN", "شانغهاي", "CN", "PVG"],
+    "PEK": ["PEK", "بكين", "Beijing", "CN", "بكين", "CN", "PEK"],
+    "HKG": ["HKG", "هونغ كونغ", "Hong Kong", "HK", "هونغ كونغ", "HK", "HKG"],
+    "SYD": ["SYD", "سيدني", "Sydney", "AU", "سيدني", "AU", "SYD"],
+    "MEL": ["MEL", "ملبورن", "Melbourne", "AU", "ملبورن", "AU", "MEL"],
+    "LAX": ["LAX", "لوس أنجلوس", "Los Angeles", "US", "لوس أنجلوس", "US", "LAX"],
+    "ORD": ["ORD", "شيكاغو", "Chicago", "US", "شيكاغو", "US", "ORD"],
+    "DFW": ["DFW", "دالاس", "Dallas", "US", "دالاس", "US", "DFW"],
+    "ATL": ["ATL", "أتلانتا", "Atlanta", "US", "أتلانتا", "US", "ATL"],
+    "MIA": ["MIA", "ميامي", "Miami", "US", "ميامي", "US", "MIA"],
+  };
+
+  const airports = db?.airports || fallbackAirports;
+
   // المدن العربية أولاً (من جدول الأسماء العربية)
   for (const [ar, iata] of Object.entries(CITY_ALIAS)) {
-    if (ar.startsWith(q) && db.airports[iata]) {
-      out.push({ iata, a: db.airports[iata], score: 900 + (1000 - ar.length) });
+    if (ar.startsWith(q) && airports[iata]) {
+      out.push({ iata, a: airports[iata], score: 900 + (1000 - ar.length) });
     }
   }
   // كل مطارات العالم
-  for (const [iata, a] of Object.entries(db.airports)) {
+  for (const [iata, a] of Object.entries(airports)) {
     const s = scoreAirport(iata, a, ql, qUp);
     if (s > 0) out.push({ iata, a, score: s });
   }
@@ -1031,13 +1072,13 @@ function attachAirportSuggest(input, list) {
   input.addEventListener("input", async () => {
     if (!input.value.trim()) { close(); return; }
     const db = await airDB();
-    if (!db || !db.airports) return;
+    // لا نتحقق من db.airports هنا لأن collectSuggestions تستخدم fallbackAirports تلقائياً
     open(collectSuggestions(input.value));
   });
   input.addEventListener("focus", async () => {
     if (!input.value.trim()) { close(); return; }
     const db = await airDB();
-    if (!db || !db.airports) return;
+    // لا نتحقق من db.airports هنا لأن collectSuggestions تستخدم fallbackAirports تلقائياً
     open(collectSuggestions(input.value));
   });
   input.addEventListener("keydown", (e) => {
@@ -1887,7 +1928,7 @@ function googleToCard(it, f, from, to, db, requested, sourceLabel) {
 async function serpFlightsSearch(f) {
   try {
     const db = await loadFlightDB();
-    if (!db || !db.airports || !db.routes) return null;
+    if (!db || !db.airports) return null;
     const from = resolveAirport(f.fromRaw, db.airports);
     const to = resolveAirport(f.toRaw, db.airports);
     if (!from || !to || from.iata === to.iata) return null;
@@ -1895,9 +1936,15 @@ async function serpFlightsSearch(f) {
 
     // المصدر الأساسي: Google Flights (SerpApi) → Scrappa احتياطي — بيانات لحظية شاملة
     const gRes = await fetch(`/api/serp/flights?origin=${from.iata}&destination=${to.iata}&date=${f.depDate}${f.trip === "round" && f.retDate ? `&retDate=${f.retDate}` : ""}&trip=${f.trip}`, { cache: "no-store" });
-    if (!gRes.ok) return null;
-    const gj = await gRes.json();
-    if (!gj.ok || !((gj.best && gj.best.length) || (gj.other && gj.other.length))) return [];
+    if (!gRes.ok) {
+      console.error("[serpFlightsSearch] API error:", gRes.status, gRes.statusText);
+      return null;
+    }
+    const gj = await gRes.json().catch(() => {
+      console.error("[serpFlightsSearch] Invalid JSON response");
+      return null;
+    });
+    if (!gj || !gj.ok || !((gj.best && gj.best.length) || (gj.other && gj.other.length))) return [];
     const itins = (gj.best || []).concat(gj.other || []);
     const cards = itins
       .map((it) => googleToCard(it, f, from, to, db, requested, gj.source || "serpapi"))
@@ -1907,6 +1954,7 @@ async function serpFlightsSearch(f) {
     if (!cards.length) return [];
     return cards.map(({ _diff, ...card }) => card);
   } catch (e) {
+    console.error("[serpFlightsSearch] Error:", e);
     return null;
   }
 }
@@ -1918,9 +1966,15 @@ async function scrappaRoundStep1(f) {
   const to = resolveAirport(f.toRaw, db.airports);
   if (!from || !to || from.iata === to.iata) return null;
   const res = await fetch(`/api/round?origin=${from.iata}&destination=${to.iata}&outbound=${f.depDate}&return=${f.retDate}`, { cache: "no-store" });
-  if (!res.ok) return null;
-  const j = await res.json();
-  if (!j.ok || !(j.best && j.best.length)) return null;
+  if (!res.ok) {
+    console.error("[scrappaRoundStep1] API error:", res.status, res.statusText);
+    return null;
+  }
+  const j = await res.json().catch(() => {
+    console.error("[scrappaRoundStep1] Invalid JSON response");
+    return null;
+  });
+  if (!j || !j.ok || !(j.best && j.best.length)) return null;
   const requested = new Date(f.depDate + "T00:00:00");
   const cards = j.best
     .map((it) => {
@@ -1948,9 +2002,15 @@ async function scrappaRoundReturns(card) {
   if (!from || !to) return null;
   const match = `${card.flightNo}|${card.depIso}T${card.depTime}`;
   const res = await fetch(`/api/round?origin=${from.iata}&destination=${to.iata}&outbound=${f.depDate}&return=${f.retDate}&departure_token=${encodeURIComponent(card._departureToken)}&match=${encodeURIComponent(match)}`, { cache: "no-store" });
-  if (!res.ok) return null;
-  const j = await res.json();
-  if (!j.ok || !(j.best && j.best.length)) return null;
+  if (!res.ok) {
+    console.error("[scrappaRoundReturns] API error:", res.status, res.statusText);
+    return null;
+  }
+  const j = await res.json().catch(() => {
+    console.error("[scrappaRoundReturns] Invalid JSON response");
+    return null;
+  });
+  if (!j || !j.ok || !(j.best && j.best.length)) return null;
   const requested = new Date(f.retDate + "T00:00:00");
   const cards = j.best
     .map((it) => googleToCard(it, f, from, to, db, requested, j.source || "scrappa"))
@@ -2350,13 +2410,16 @@ const CITY_ALIAS = {
 async function loadFlightDB() {
   if (flightDB) return flightDB;
   try {
-    const [ap, al, rt] = await Promise.all([
+    const [ap, al, rt] = await Promise.allSettled([
       fetch("data/airports.json", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)),
-      fetch("data/airlines.json", { cache: "no-store" }).then((r) => (r.ok ? r.json() : {})),
-      fetch("data/routes.json", { cache: "no-store" }).then((r) => (r.ok ? r.json() : {})),
+      fetch("data/airlines.json", { cache: "no-store" }).then((r) => (r.ok ? r.json() : {})).catch(() => ({})),
+      fetch("data/routes.json", { cache: "no-store" }).then((r) => (r.ok ? r.json() : {})).catch(() => ({})),
     ]);
-    if (!ap) return null;
-    flightDB = { airports: ap || {}, airlines: al || {}, routes: rt || {} };
+    const airports = ap.status === "fulfilled" ? (ap.value || {}) : {};
+    const airlines = al.status === "fulfilled" ? (al.value || {}) : {};
+    const routes = rt.status === "fulfilled" ? (rt.value || {}) : {};
+    if (!airports || Object.keys(airports).length === 0) return null;
+    flightDB = { airports, airlines, routes };
   } catch (e) {
     flightDB = null;
   }
